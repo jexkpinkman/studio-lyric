@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyric Studio — JexkCode</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0a0a;color:#eee;font-family:Inter,system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:34px;letter-spacing:-.03em;margin:8px 0 4px}.sub{color:#999;margin:0 0 26px}
+.row{display:flex;gap:10px;flex-wrap:wrap}input,select,button{font:inherit;border-radius:10px;border:1px solid #2c2c2c;background:#141414;color:#eee;padding:12px 14px}
+input{flex:1;min-width:220px}button{background:#fff;color:#000;font-weight:700;cursor:pointer;border:0}
+button:disabled{opacity:.45;cursor:wait}.ghost{background:#1c1c1c;color:#eee;border:1px solid #2c2c2c}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:26px;margin-top:28px}
+canvas{width:100%;aspect-ratio:9/16;background:#000;border-radius:18px;border:1px solid #262626}
+.panel{border:1px solid #222;border-radius:16px;padding:18px;background:#101010;margin-bottom:14px}
+label{display:block;font-size:13px;color:#999;margin:12px 0 6px}input[type=range]{width:100%;padding:0}
+#status{color:#bbb;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.song{display:flex;gap:14px;align-items:center}.song img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+.song b{display:block}.song span{color:#999;font-size:13px}
+a{color:#fff}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>Lyric Studio</h1><p class="sub">Cari lagu, pilih potongan, render video lirik langsung di HP kamu. Tanpa render server.</p>
+<div class="row"><input id="q" placeholder="Judul lagu + artis, mis. Asking Alexandria Send Me Home">
+<button id="btnSearch">Cari &amp; ambil audio</button></div>
+<div class="grid">
+<div><canvas id="cv" width="540" height="960"></canvas></div>
+<div>
+<div class="panel" id="songPanel" hidden><div class="song"><img id="thumb" alt=""><div><b id="title"></b><span id="meta"></span></div></div>
+<audio id="audio" controls style="width:100%;margin-top:14px" crossorigin="anonymous"></audio></div>
+<div class="panel">
+<label>Mulai di detik <b id="startVal">44</b></label><input type="range" id="start" min="0" max="240" value="44">
+<label>Durasi</label><select id="dur"><option>15</option><option>20</option><option selected>30</option><option>36</option><option>45</option><option>60</option></select>
+<label>Watermark</label><input id="wm" value="jexkcode" style="width:100%">
+<label>Tema</label><select id="theme"><option value="#f5c518">Amber</option><option value="#ff3b30">Blood</option><option value="#22d3ee">Cyber</option><option value="#a78bfa">Vapor</option><option value="#34d399">Emerald</option><option value="#ffffff">Mono</option></select>
+<div class="row" style="margin-top:18px"><button id="btnPreview" class="ghost" disabled>▶ Preview potongan</button>
+<button id="btnRender" disabled>Render video di HP ini</button></div>
+<p id="status">Render jalan realtime di browser kamu. Video 30 detik, nunggunya sekitar 30 detik.</p>
+<div id="out"></div>
+</div></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let song=null,lines=[],playing=false,raf=0,audioCtx=null,dest=null,srcNode=null;
+function parseLrc(text){
+  const out=[];
+  for(const row of String(text||'').split('\n')){
+    const m=row.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
+    if(m&&m[3].trim())out.push({t:+m[1]*60+ +m[2],text:m[3].trim()});
+  }
+  return out.sort((a,b)=>a.t-b.t);
+}
+function draw(t){
+  const W=cv.width,H=cv.height,accent=$('theme').value;
+  ctx.fillStyle='#050505';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.08)';
+  for(let x=40;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  ctx.fillStyle='#111';ctx.fillRect(28,70,W-56,64);
+  ctx.fillStyle=accent;ctx.beginPath();ctx.arc(58,102,9,0,7);ctx.fill();
+  ctx.fillStyle='#ddd';ctx.font='600 24px ui-monospace,monospace';
+  ctx.fillText(($('wm').value||'lyric').slice(0,18)+'.ts',80,110);
+  const cur=[...lines].reverse().find(l=>l.t<=t);
+  const idx=cur?lines.indexOf(cur):-1;
+  ctx.textAlign='center';
+  for(let i=-2;i<=2;i++){
+    const l=lines[idx+i];if(!l)continue;
+    const y=H/2+i*86,active=i===0;
+    ctx.font=(active?'800 44px':'600 30px')+' Inter,system-ui,sans-serif';
+    ctx.fillStyle=active?accent:'rgba(255,255,255,.38)';
+    wrap(l.text,W/2,y,W-90,active?52:38);
+  }
+  ctx.textAlign='left';ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='20px ui-monospace,monospace';
+  ctx.fillText(song?song.title.slice(0,34):'Lyric Studio',28,H-42);
+}
+function wrap(text,x,y,max,lh){
+  const words=text.split(' ');let line='',yy=y;
+  for(const w of words){
+    if(ctx.measureText(line+' '+w).width>max&&line){ctx.fillText(line,x,yy);line=w;yy+=lh;}
+    else line=line?line+' '+w:w;
+  }
+  ctx.fillText(line,x,yy);
+}
+function loop(){
+  if(!playing)return;
+  const a=$('audio'),start=+$('start').value,dur=+$('dur').value;
+  draw(a.currentTime);
+  if(a.currentTime>=start+dur){stopPreview();return;}
+  raf=requestAnimationFrame(loop);
+}
+function stopPreview(){playing=false;cancelAnimationFrame(raf);$('audio').pause();}
+$('start').oninput=e=>$('startVal').textContent=e.target.value;
+$('theme').onchange=()=>draw(+$('start').value);
+$('wm').oninput=()=>draw(+$('start').value);
+draw(44);
+$('btnSearch').onclick=async()=>{
+  const q=$('q').value.trim();if(!q)return;
+  $('btnSearch').disabled=true;$('status').textContent='Mengambil audio lewat API Jaky, bisa sampai semenit...';
+  try{
+    const [pr,lr]=await Promise.all([
+      fetch('/api/play?query='+encodeURIComponent(q)).then(r=>r.json()),
+      fetch('/api/lyrics?query='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>null),
+    ]);
+    if(!pr.status)throw new Error(pr.msg||'API Jaky gagal');
+    song=pr.result;
+    $('songPanel').hidden=false;$('thumb').src=song.thumbnailUrl||'';
+    $('title').textContent=song.title;$('meta').textContent=(song.author||'')+' · '+(song.duration||'');
+    $('audio').src=song.mp3.downloadUrl;
+    $('start').max=Math.max(0,(song.durationSeconds||240)-15);
+    lines=parseLrc(lr&&lr.result?lr.result.syncedLyrics:'');
+    $('status').textContent=lines.length?('Audio siap. Lirik tersinkron '+lines.length+' baris.'):'Audio siap, tapi lirik tersinkron tidak ketemu.';
+    $('btnPreview').disabled=false;$('btnRender').disabled=false;
+    draw(+$('start').value);
+  }catch(e){$('status').textContent='Gagal: '+e.message;}
+  $('btnSearch').disabled=false;
+};
+$('btnPreview').onclick=async()=>{
+  const a=$('audio');a.currentTime=+$('start').value;playing=true;await a.play();loop();
+};
+$('btnRender').onclick=async()=>{
+  const a=$('audio'),start=+$('start').value,dur=+$('dur').value;
+  $('btnRender').disabled=true;$('out').innerHTML='';
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(!srcNode){srcNode=audioCtx.createMediaElementSource(a);srcNode.connect(audioCtx.destination);}
+    dest=audioCtx.createMediaStreamDestination();srcNode.connect(dest);
+    const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+    const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+    if(!mime)throw new Error('Browser ini tidak mendukung rekam canvas');
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
+    const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    const done=new Promise(r=>rec.onstop=r);
+    a.currentTime=start;playing=true;
+    rec.start(250);await a.play();loop();
+    const t0=Date.now();
+    const tick=setInterval(()=>{$('status').textContent='Render di HP kamu: '+Math.min(dur,Math.round((Date.now()-t0)/1000))+'/'+dur+' detik. Jangan tutup tab ini.';},500);
+    await new Promise(r=>setTimeout(r,dur*1000));
+    clearInterval(tick);stopPreview();rec.stop();await done;
+    const blob=new Blob(chunks,{type:mime.split(';')[0]});
+    const url=URL.createObjectURL(blob),ext=mime.includes('mp4')?'mp4':'webm';
+    $('out').innerHTML='<p><a href="'+url+'" download="lyric-studio.'+ext+'">Download video ('+(blob.size/1048576).toFixed(1)+' MB)</a></p><video controls playsinline style="width:100%;border-radius:14px" src="'+url+'"></video>';
+    $('status').textContent='Selesai. Video dirender full di perangkat kamu.';
+  }catch(e){$('status').textContent='Render gagal: '+e.message;}
+  $('btnRender').disabled=false;
+};
+</script></body></html>
