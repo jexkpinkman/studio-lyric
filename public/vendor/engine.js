@@ -2368,5 +2368,6 @@ export async function createTypographyEngine(canvas) {
     meta: META,
     renderAtTime,
     resetState,
+    gl,
   };
 }

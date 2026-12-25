@@ -1699,6 +1699,8 @@ function shimPreviewDoc() {
     + 'const duration=engine.meta.duration||' + dur + ';'
     + 'window.__motion={width:engine.meta.width,height:engine.meta.height,fps:engine.meta.fps,duration};'
     + 'window.__seek=(t)=>engine.renderAtTime(Math.max(0,Math.min(duration,Number(t)||0)));'
+    + 'const cap=document.createElement("canvas");const capCtx=cap.getContext("2d",{alpha:false,willReadFrequently:true});'
+    + 'window.__capture=(t,w,h)=>{window.__seek(t);try{engine.gl.finish();}catch(e){}if(cap.width!==w||cap.height!==h){cap.width=w;cap.height=h;}capCtx.drawImage(canvas,0,0,w,h);return cap;};'
     + 'window.webContentStudio={ready:true,meta:engine.meta,reset(cfg={}){if(cfg.width&&cfg.height){canvas.width=cfg.width;canvas.height=cfg.height;}engine.resetState();return window.__seek(0);},seek:window.__seek};'
     + 'engine.renderAtTime(0.5);'
     + '<\/script></body></html>';
@@ -3243,16 +3245,29 @@ async function renderWebCodecs() {
   try { prev.w.webContentStudio.reset({ width: W, height: H }); } catch (e) { /* ignore */ }
   const mirror = document.createElement('canvas');
   mirror.width = W; mirror.height = H;
-  const mctx = mirror.getContext('2d', { alpha: false });
+  const mctx = mirror.getContext('2d', { alpha: false, willReadFrequently: true });
   const frames = Math.round(dur * FPS);
+  let sawContent = false;
   let wakeLock = null;
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { /* ignore */ }
   try {
     for (let f = 0; f < frames; f++) {
       if (encErr) throw encErr;
       const t = f / FPS;
-      if (prev.w.__seek) prev.w.__seek(Math.min(t, dur));
-      mctx.drawImage(stage, 0, 0, W, H);
+      // Capture di dalam dokumen iframe pada task yang sama setelah draw +
+      // gl.finish(): drawImage lintas dokumen dari canvas WebGL di Chrome
+      // Android mengambil buffer kosong (frame hitam) walau
+      // preserveDrawingBuffer aktif.
+      const shot = prev.w.__capture ? prev.w.__capture(Math.min(t, dur), W, H) : null;
+      if (shot) mctx.drawImage(shot, 0, 0, W, H);
+      else { if (prev.w.__seek) prev.w.__seek(Math.min(t, dur)); mctx.drawImage(stage, 0, 0, W, H); }
+      if (f % 30 === 15) {
+        const px = mctx.getImageData(0, 0, W, H).data;
+        let bright = 0;
+        for (let i = 0; i < px.length; i += 4096) bright = Math.max(bright, px[i], px[i + 1], px[i + 2]);
+        if (bright > 24) sawContent = true;
+        else if (f >= 105 && !sawContent) throw new Error('frame render hitam, pakai perekam cadangan');
+      }
       const vf = new VideoFrame(mirror, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) });
       venc.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
       vf.close();
@@ -3374,7 +3389,7 @@ async function renderOnDevice() {
 
   const mirror = document.createElement('canvas');
   mirror.width = prev.resW; mirror.height = prev.resH;
-  const mctx = mirror.getContext('2d', { alpha: false });
+  const mctx = mirror.getContext('2d', { alpha: false, willReadFrequently: true });
   const stream = mirror.captureStream(30);
 
   // Audio: diputar di halaman UTAMA (gesture klik tombol sah di sini), lalu
@@ -3487,7 +3502,8 @@ async function renderOnDevice() {
           recClock = Math.max(recClock, (performance.now() - tDrive0) / 1000);
         }
         if (prev.w.__seek) prev.w.__seek(Math.min(recClock, dur));
-        mctx.drawImage(stage, 0, 0, mirror.width, mirror.height);
+        const shot2 = prev.w.__capture ? prev.w.__capture(Math.min(recClock, dur), mirror.width, mirror.height) : null;
+        mctx.drawImage(shot2 || stage, 0, 0, mirror.width, mirror.height);
         recDrivingFrames++;
       }
     } catch (e) { /* ignore */ }
