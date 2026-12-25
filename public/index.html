@@ -1612,15 +1612,15 @@ async function shimApi(p, opt) {
   const body = () => { try { return JSON.parse(opt.body || '{}'); } catch (e) { return {}; } };
   if (p.startsWith('/api/search')) {
     const q = new URLSearchParams(p.split('?')[1] || '').get('q') || '';
-    const r = await fetch('/api/play?query=' + encodeURIComponent(q));
+    const r = await fetch('/api/search?query=' + encodeURIComponent(q));
     const j = await r.json().catch(() => null);
-    if (!j || !j.status || !j.result) throw new Error((j && j.msg) || 'Pencarian gagal');
-    SHIM.song = j.result;
-    return { via: 'jaky', results: [{ id: j.result.id || '', title: j.result.title, channel: j.result.author || '', duration: j.result.durationSeconds || 0, source: 'youtube', url: j.result.url || '', thumbnail: j.result.thumbnailUrl || '' }] };
+    if (!j || !j.status || !Array.isArray(j.results)) throw new Error((j && j.msg) || 'Pencarian gagal');
+    SHIM.results = j.results;
+    return { via: 'jaky', results: j.results };
   }
   if (p === '/api/projects' && opt.method === 'POST') {
     const b = body();
-    SHIM.project = { id: 'local', title: b.title, artist: b.artist, query: b.query, start: 0, duration: b.duration || 36, status: 'scaffolded', style: b.style || {}, lyricsSource: 'none', assets: {} };
+    SHIM.project = { id: 'local', title: b.title, artist: b.artist, query: b.query, videoId: b.videoId || '', youtubeUrl: b.youtubeUrl || '', start: 0, duration: b.duration || 36, status: 'scaffolded', style: b.style || {}, lyricsSource: 'none', assets: {} };
     SHIM.audioBuf = null; SHIM.lines = []; SHIM.manualText = '';
     return { project: SHIM.project };
   }
@@ -1632,6 +1632,14 @@ async function shimApi(p, opt) {
     if (!act) return { project: proj, renders: [] };
     if (act === 'download') return shimJob(async () => {
       if (!SHIM.audioBuf) {
+        if (!(SHIM.song && SHIM.song.mp3 && SHIM.song.mp3.downloadUrl && (!proj.videoId || SHIM.song.id === proj.videoId))) {
+          const exact = (proj.title || '').replace(/\.ts$/, '');
+          const r = await fetch('/api/play?query=' + encodeURIComponent(exact));
+          const j = await r.json().catch(() => null);
+          if (!j || !j.status || !j.result) throw new Error((j && j.msg) || 'SEMUA_SUMBER_GAGAL');
+          if (proj.videoId && j.result.id && j.result.id !== proj.videoId) throw new Error('Rekaman yang terunduh beda dari yang dipilih, coba pilih hasil lain');
+          SHIM.song = j.result;
+        }
         const url = (SHIM.song && SHIM.song.mp3 && SHIM.song.mp3.downloadUrl) || SHIM.audioUrl;
         if (!url) throw new Error('SEMUA_SUMBER_GAGAL');
         SHIM.audioBuf = await shimDecode(url);
