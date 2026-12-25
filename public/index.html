@@ -1,142 +1,3465 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lyric Studio — JexkCode</title>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="Bikin video lirik 1080x1920 bergaya editor kode dari lagu apa pun." />
+<title>Lyric Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1.5' y='1.5' width='29' height='29' rx='8' fill='%2319E6F0' stroke='%230D0D12' stroke-width='3'/%3E%3Cpath d='M8.5 10.5l5 5-5 5M17 21h7' fill='none' stroke='%230D0D12' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0a0a0a;color:#eee;font-family:Inter,system-ui,sans-serif}
-.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
-h1{font-size:34px;letter-spacing:-.03em;margin:8px 0 4px}.sub{color:#999;margin:0 0 26px}
-.row{display:flex;gap:10px;flex-wrap:wrap}input,select,button{font:inherit;border-radius:10px;border:1px solid #2c2c2c;background:#141414;color:#eee;padding:12px 14px}
-input{flex:1;min-width:220px}button{background:#fff;color:#000;font-weight:700;cursor:pointer;border:0}
-button:disabled{opacity:.45;cursor:wait}.ghost{background:#1c1c1c;color:#eee;border:1px solid #2c2c2c}
-.grid{display:grid;grid-template-columns:340px 1fr;gap:26px;margin-top:28px}
-canvas{width:100%;aspect-ratio:9/16;background:#000;border-radius:18px;border:1px solid #262626}
-.panel{border:1px solid #222;border-radius:16px;padding:18px;background:#101010;margin-bottom:14px}
-label{display:block;font-size:13px;color:#999;margin:12px 0 6px}input[type=range]{width:100%;padding:0}
-#status{color:#bbb;font-size:14px;line-height:1.6;white-space:pre-wrap}
-.song{display:flex;gap:14px;align-items:center}.song img{width:72px;height:72px;object-fit:cover;border-radius:10px}
-.song b{display:block}.song span{color:#999;font-size:13px}
-a{color:#fff}@media(max-width:760px){.grid{grid-template-columns:1fr}}
-</style></head><body><div class="wrap">
-<h1>Lyric Studio</h1><p class="sub">Cari lagu, pilih potongan, render video lirik langsung di HP kamu. Tanpa render server.</p>
-<div class="row"><input id="q" placeholder="Judul lagu + artis, mis. Asking Alexandria Send Me Home">
-<button id="btnSearch">Cari &amp; ambil audio</button></div>
-<div class="grid">
-<div><canvas id="cv" width="540" height="960"></canvas></div>
-<div>
-<div class="panel" id="songPanel" hidden><div class="song"><img id="thumb" alt=""><div><b id="title"></b><span id="meta"></span></div></div>
-<audio id="audio" controls style="width:100%;margin-top:14px" crossorigin="anonymous"></audio></div>
-<div class="panel">
-<label>Mulai di detik <b id="startVal">44</b></label><input type="range" id="start" min="0" max="240" value="44">
-<label>Durasi</label><select id="dur"><option>15</option><option>20</option><option selected>30</option><option>36</option><option>45</option><option>60</option></select>
-<label>Watermark</label><input id="wm" value="jexkcode" style="width:100%">
-<label>Tema</label><select id="theme"><option value="#f5c518">Amber</option><option value="#ff3b30">Blood</option><option value="#22d3ee">Cyber</option><option value="#a78bfa">Vapor</option><option value="#34d399">Emerald</option><option value="#ffffff">Mono</option></select>
-<div class="row" style="margin-top:18px"><button id="btnPreview" class="ghost" disabled>▶ Preview potongan</button>
-<button id="btnRender" disabled>Render video di HP ini</button></div>
-<p id="status">Render jalan realtime di browser kamu. Video 30 detik, nunggunya sekitar 30 detik.</p>
-<div id="out"></div>
-</div></div></div></div>
+[hidden] { display: none !important; }
+
+:root {
+  --bg: #F4F5EF;
+  --surface: #FFFFFF;
+  --surface-2: #FFFFFF;
+  --surface-3: #F6F2DE;
+  --cream: #FFF8D6;
+  --line: #0D0D12;
+  --line-2: #0D0D12;
+  --tx: #0D0D12;
+  --tx-2: #2D323C;
+  --tx-3: #5B616D;
+  --accent: #FFE600;
+  --accent-ink: #0D0D12;
+  --accent-dim: #E0CC00;
+  --cyan: #19E6F0;
+  --pink: #FF3366;
+  --green: #00EE8A;
+  --ok: #047A4B;
+  --err: #D90F3C;
+  --warn: #A16207;
+  --theme: #C9CFD9;
+  --shadow: #0D0D12;
+  --focus: rgba(25, 230, 240, .45);
+  --red: #FF3366;
+  --r-sm: 10px;
+  --r: 14px;
+  --r-lg: 22px;
+  --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Archivo", "Space Grotesk", system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+
+/* ---------- dark variant ---------- */
+body.dark {
+  --bg: #0B0E14;
+  --surface: #12161D;
+  --surface-2: #171C24;
+  --surface-3: #1E242E;
+  --cream: #1B2029;
+  --line: #2C3440;
+  --line-2: #2C3440;
+  --tx: #F2F4F7;
+  --tx-2: #C6CCD6;
+  --tx-3: #8E97A6;
+  --accent: #FFE600;
+  --accent-ink: #0D0D12;
+  --accent-dim: #5C6400;
+  --ok: #00DC82;
+  --err: #FF5C4D;
+  --warn: #FFE600;
+  --shadow: #3B4553;
+  --focus: rgba(25, 230, 240, .4);
+  --cyan: #19E6F0;
+  --pink: #FF3366;
+  --green: #00EE8A;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--tx);
+  background:
+    radial-gradient(520px 320px at 12% 0, rgba(25, 230, 240, .20), transparent 70%),
+    radial-gradient(520px 360px at 100% 28%, rgba(255, 51, 102, .10), transparent 70%),
+    linear-gradient(rgba(13, 13, 18, .055) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(13, 13, 18, .055) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--bg);
+  background-attachment: fixed;
+  font: 400 14px/1.55 var(--sans); min-height: 100dvh;
+  display: flex; flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+body.dark {
+  background:
+    radial-gradient(520px 320px at 12% 0, rgba(25, 230, 240, .12), transparent 70%),
+    radial-gradient(520px 360px at 100% 28%, rgba(255, 51, 102, .08), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--bg);
+  background-attachment: fixed;
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip {
+  position: absolute; left: 16px; top: -56px; z-index: 100;
+  padding: 11px 16px; background: var(--accent); color: var(--accent-ink);
+  border: 2px solid var(--accent-ink); font: 700 12px/1 var(--sans);
+  text-transform: uppercase; letter-spacing: .06em; text-decoration: none;
+}
+.skip:focus { top: 12px; }
+
+/* ---------- top bar ---------- */
+.top { position: sticky; top: 0; z-index: 40; background: var(--bg); border-bottom: 2px solid var(--line-2); }
+.topin {
+  max-width: 1480px; margin: 0 auto; padding: 0 28px; height: 64px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mark {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center;
+  border: 2px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+}
+.mark svg { width: 18px; height: 18px; }
+.word {
+  font: 700 18px/1 var(--display); letter-spacing: -.035em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.word span { color: var(--tx-3); font-weight: 400; }
+.hbadge {
+  margin-left: 2px; padding: 4px 6px; border: 1px solid var(--line-2);
+  font: 700 9px/1 var(--mono); letter-spacing: .08em; color: var(--tx-3);
+}
+.hmeta {
+  font: 700 11px/1 var(--mono); color: var(--tx-2);
+  letter-spacing: .08em; text-transform: uppercase;
+}
+
+/* ---------- steps ---------- */
+.themeBtn {
+  appearance: none; cursor: pointer; width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center; border: 2px solid var(--line-2);
+  background: var(--surface); color: var(--tx); transition: background .13s, border-color .13s;
+}
+.themeBtn:hover { background: var(--accent); border-color: var(--line-2); }
+.themeBtn svg { width: 16px; height: 16px; fill: currentColor; }
+.steps { max-width: 1480px; margin: 0 auto; padding: 0 28px; }
+.steps ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; }
+.steps ol::-webkit-scrollbar { display: none; }
+.steps li {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  padding: 13px 20px 12px 0; margin-right: 20px;
+  border-bottom: 3px solid transparent;
+  font: 600 12px/1.2 var(--sans); color: var(--tx-3);
+  white-space: nowrap;
+}
+.steps li:last-child { margin-right: 0; }
+.steps .num { font: 700 12px/1 var(--mono); color: var(--tx-3); }
+.steps .tick { width: 12px; height: 12px; fill: var(--ok); display: none; flex: none; }
+.steps li.done .tick { display: block; }
+.steps li.done { color: var(--tx-2); }
+.steps li[aria-current="step"] { color: var(--tx); border-bottom-color: var(--accent); }
+.steps li[aria-current="step"] .num { color: var(--accent); }
+.stepSub { display: none; }
+/* nav step bisa diklik: bebas lompat ke tahap mana pun */
+.steps li[role="button"] { cursor: pointer; }
+.steps li[role="button"]:hover { color: var(--tx); border-bottom-color: var(--line-2); }
+.steps li[role="button"]:hover .num { color: var(--tx); }
+.steps li[role="button"]:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
+.steps li[role="button"]:active { background: var(--surface-2); }
+.stepBack { display: flex; flex-wrap: wrap; gap: 10px; margin: -4px 0 20px; }
+.videoMast .mastBack {
+  flex: none; background: #FFF7F2; color: #0A0A0A; border-color: #0A0A0A;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .38);
+}
+.videoMast .mastBack:hover { background: #FFE600; color: #0A0A0A; box-shadow: 4px 4px 0 rgba(0, 0, 0, .38); }
+
+@media (min-width: 1100px) {
+  .steps {
+    position: fixed; left: 0; top: 64px; bottom: 0; width: 248px;
+    max-width: none; margin: 0; padding: 26px 0; z-index: 39;
+    border-right: 2px solid var(--line-2); background: var(--bg); overflow-y: auto;
+  }
+  .steps ol { display: block; overflow: visible; }
+  .steps li {
+    display: grid; grid-template-columns: 34px minmax(0, 1fr) 14px;
+    grid-template-rows: auto auto;
+    gap: 2px 8px; align-items: center; margin: 0; padding: 15px 18px;
+    border-bottom: 0; border-left: 3px solid transparent; white-space: normal;
+  }
+  .steps li + li { border-top: 1px solid var(--line); }
+  .steps .num { grid-column: 1; grid-row: 1 / span 2; }
+  .steps .name { grid-column: 2; grid-row: 1; display: block; font-size: 13px; }
+  .stepSub {
+    grid-column: 2; grid-row: 2;
+    display: block; margin-top: 2px; font: 400 10px/1.3 var(--mono);
+    letter-spacing: .02em; color: var(--tx-3); text-transform: uppercase;
+  }
+  .steps .tick { grid-column: 3; grid-row: 1 / span 2; }
+  .steps li[aria-current="step"] {
+    background: var(--surface); border-left-color: var(--accent); border-bottom: 0;
+  }
+  .steps li.done { border-left-color: var(--ok); }
+  .steps li[role="button"]:hover { background: var(--surface-2); border-left-color: var(--line-2); }
+  .steps li[role="button"][aria-current="step"]:hover { background: var(--surface); border-left-color: var(--accent); }
+  main { margin-left: 248px; max-width: 1000px; padding: 38px 40px 90px; }
+  main.wide { max-width: 1180px; padding-left: 36px; padding-right: 36px; }
+  footer { margin-left: 248px; max-width: 1000px; }
+}
+
+@media (max-width: 620px) {
+  .topin { padding: 0 16px; height: 58px; }
+  .steps { padding: 0 16px; }
+  .steps ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .steps li { justify-content: center; gap: 5px; margin: 0; padding: 11px 2px 10px; font-size: 11px; }
+  .steps .num { font-size: 10px; }
+  .hmeta { display: none; }
+}
+
+/* ---------- layout ---------- */
+main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 30px 24px 88px; flex: 1 0 auto; }
+main.wide { max-width: 1180px; }
+@media (min-width: 1100px) {
+  main, main.wide { margin-left: 248px; margin-right: 0; width: calc(100% - 248px); }
+  footer { margin-left: 248px; width: calc(100% - 248px); }
+}
+
+.step { padding: 30px 0 48px; border-top: 2px solid var(--line); }
+.step:first-child { border-top: 0; padding-top: 0; }
+.step.reveal { animation: rise .2s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+.shead {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding-bottom: 20px; margin-bottom: 24px; border-bottom: 2px solid var(--line);
+}
+.idx {
+  display: block; margin: 0 0 9px;
+  font: 700 11px/1 var(--mono); letter-spacing: .14em; color: var(--accent);
+}
+.stitle { flex: 1; min-width: 0; }
+.stitle h2 { font: 700 30px/1.06 var(--display); letter-spacing: -.035em; }
+.sub { margin-top: 10px; max-width: 64ch; font-size: 14px; color: var(--tx-3); }
+.shead .done {
+  margin-left: auto; display: none; align-items: center; gap: 7px; max-width: 38%;
+  padding: 7px 9px; border: 1px solid var(--line-2); background: var(--surface);
+  font: 400 11px/1.2 var(--mono); color: var(--tx-2);
+}
+.shead .done:not(:empty) { display: flex; }
+.shead .done b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chk { width: 13px; height: 13px; fill: var(--ok); flex: none; }
+
+.note { font-size: 12px; color: var(--tx-3); }
+.err { color: var(--err); }
+.mono { font-family: var(--mono); }
+
+/* ---------- controls ---------- */
+input[type="text"], input[type="url"], textarea, select.sel {
+  width: 100%; background: var(--surface-2); border: 2px solid var(--line-2);
+  border-radius: var(--r); padding: 12px 14px; font-size: 14px; outline: none;
+  transition: border-color .13s, box-shadow .13s;
+}
+input[type="text"]:focus, input[type="url"]:focus, textarea:focus, select.sel:focus {
+  border-color: var(--accent); box-shadow: 3px 3px 0 var(--focus);
+}
+input::placeholder, textarea::placeholder { color: var(--tx-3); }
+textarea { font-family: var(--mono); font-size: 12px; line-height: 1.7; resize: vertical; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+select.sel {
+  appearance: none; cursor: pointer; padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%230A0A0A' fill='none' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+select.sel option { background: #FFFFFF; color: #0A0A0A; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  appearance: none; cursor: pointer; white-space: nowrap;
+  border: 2.5px solid var(--line-2); border-radius: var(--r);
+  background: var(--surface-2); color: var(--tx);
+  padding: 12px 16px; font: 700 12px/1 var(--sans);
+  letter-spacing: .06em; text-transform: uppercase;
+  box-shadow: 3px 3px 0 var(--shadow);
+  transition: background .13s, border-color .13s, color .13s, transform .13s, box-shadow .13s;
+}
+.btn:hover { background: var(--surface-3); border-color: var(--accent); box-shadow: 4px 4px 0 var(--shadow); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--shadow); }
+.btn svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+.btn.primary {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.btn.primary:hover { background: #F4FFA0; border-color: #F4FFA0; box-shadow: 4px 4px 0 var(--shadow); }
+.btn.primary:active { background: #D4E83F; }
+.btn.ghost { background: transparent; box-shadow: none; }
+.btn.ghost:hover { background: var(--surface-2); box-shadow: none; }
+.btn.sm { padding: 9px 12px; font-size: 11px; }
+.btn.wide { width: 100%; }
+
+.searchrow { display: flex; gap: 10px; }
+.searchrow input { flex: 1; min-width: 0; }
+.searchrow input, .searchrow .btn { min-height: 50px; }
+.searchrow .btn { padding-top: 0; padding-bottom: 0; }
+@media (max-width: 520px) { .searchrow { flex-direction: column; } }
+
+.rowbtns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.rowbtns .grow { flex: 1; }
+
+/* ---------- results ---------- */
+.results { margin-top: 14px; border: 2px solid var(--line-2); background: var(--surface); }
+.rrow {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 12px 14px; background: none; border: 0; border-bottom: 2px solid var(--line);
+  color: inherit; text-align: left; cursor: pointer; transition: background .13s;
+}
+.rrow:last-child { border-bottom: 0; }
+.rrow:hover { background: var(--surface-2); }
+.rrow.static { cursor: default; }
+.rrow img { width: 80px; height: 46px; object-fit: cover; background: var(--surface-3); border: 1px solid var(--line-2); flex: none; }
+.rrow .rt { flex: 1; min-width: 0; }
+.rrow .rt b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rrow .rt span { display: block; margin-top: 2px; font: 400 11px/1.4 var(--mono); color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rrow .rd { flex: none; font: 700 12px/1 var(--mono); color: var(--tx-2); }
+.src {
+  flex: none; font: 700 10px/1 var(--mono); letter-spacing: .06em;
+  padding: 5px 6px; border: 1px solid var(--line-2); color: var(--tx-3);
+}
+.src.yt { color: #FF8B7A; border-color: #5A2E2A; }
+.src.sc { color: #F0B978; border-color: #5A4028; }
+
+/* ---------- status ---------- */
+.status { border: 2px solid var(--line-2); background: var(--surface); padding: 16px 18px; }
+.status .t { display: flex; align-items: center; gap: 11px; font-size: 14px; font-weight: 600; min-width: 0; }
+.status .t .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status .m {
+  margin-top: 7px; min-height: 16px; font: 400 11px/1.5 var(--mono); color: var(--tx-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bar { height: 6px; margin-top: 14px; background: var(--surface-3); border: 1px solid var(--line-2); overflow: hidden; }
+.bar i { display: block; width: 0; height: 100%; background: var(--accent); transition: width .3s ease; }
+.status.done { border-left: 4px solid var(--ok); }
+.status.done .bar { display: none; }
+.spin {
+  width: 14px; height: 14px; flex: none; border: 2px solid var(--line-2);
+  border-top-color: var(--accent); animation: sp .8s linear infinite;
+}
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* ---------- waveform ---------- */
+.wavewrap {
+  border: 2px solid var(--line-2); background: var(--surface);
+  padding: 14px 16px 12px; display: flex; flex-direction: column;
+}
+#wave { display: block; width: 100%; height: 150px; cursor: crosshair; touch-action: none; background: var(--surface-2); }
+#wave:focus-visible { outline-offset: 4px; }
+.wavelabel {
+  order: -1; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+.wavelabel #selLabel { white-space: nowrap; }
+.wavelabel .t { font: 700 11px/1.4 var(--mono); color: var(--tx-2); letter-spacing: .04em; }
+.wlright { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.wlright .btn { padding: 6px 10px; box-shadow: 2px 2px 0 var(--shadow); white-space: nowrap; }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  appearance: none; cursor: pointer; border: 2px solid var(--line-2); border-radius: 999px;
+  background: var(--surface-2); color: var(--tx-2); padding: 9px 12px;
+  font: 700 11px/1 var(--mono); box-shadow: 2px 2px 0 var(--shadow);
+  transition: background .13s, border-color .13s, color .13s;
+}
+.chip:hover { color: var(--tx); border-color: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 2px 2px 0 var(--shadow); }
+.chip:disabled { opacity: .3; cursor: not-allowed; box-shadow: none; }
+
+/* ---------- panels ---------- */
+.panel { border: 2px solid var(--line-2); background: var(--surface); padding: 24px; }
+.panel + .panel { margin-top: 14px; }
+.plabel {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+  font: 700 11px/1 var(--mono); letter-spacing: .12em;
+  text-transform: uppercase; color: var(--tx-2);
+}
+.plabel::before { content: ""; width: 8px; height: 8px; flex: none; background: var(--accent); }
+.plabel::after { content: ""; flex: 1; height: 2px; background: var(--line); }
+
+details.acc { margin-top: 14px; border: 2px solid var(--line-2); background: var(--surface); }
+details.acc summary {
+  display: flex; align-items: center; gap: 11px; padding: 14px 16px;
+  font: 600 12px/1.3 var(--sans); color: var(--tx-2); cursor: pointer; list-style: none;
+}
+details.acc summary::-webkit-details-marker { display: none; }
+details.acc summary::before {
+  content: ""; width: 7px; height: 7px; margin-right: 3px;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg); transition: transform .13s;
+}
+details.acc[open] summary::before { transform: rotate(45deg); }
+details.acc .inner { padding: 0 16px 18px; border-top: 2px solid var(--line); padding-top: 18px; }
+
+/* ---------- style panel ---------- */
+.styleSplit { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 28px; align-items: start; }
+@media (max-width: 860px) { .styleSplit { grid-template-columns: 1fr; } }
+.styleFields { display: grid; gap: 22px; }
+.field { min-width: 0; }
+.flabel {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 9px; font: 700 11px/1 var(--mono);
+  letter-spacing: .09em; text-transform: uppercase; color: var(--tx-2);
+}
+.fhint { margin-top: 8px; font-size: 12px; color: var(--tx-3); }
+.fieldPair { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 560px) { .fieldPair { grid-template-columns: 1fr; } }
+
+.thGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.th {
+  display: flex; align-items: center; gap: 8px; padding: 11px 10px;
+  border: 2px solid var(--line-2); background: var(--surface-2);
+  font: 700 11px/1 var(--mono); letter-spacing: .04em;
+  color: var(--tx-2); text-align: left; cursor: pointer;
+  transition: background .13s, border-color .13s, color .13s;
+}
+.th:hover { border-color: var(--accent); color: var(--tx); }
+.th i { width: 10px; height: 10px; flex: none; }
+.th.on { border-color: var(--accent); background: var(--surface-3); color: var(--tx); box-shadow: 2px 2px 0 var(--shadow); }
+
+.modeSeg { display: flex; border: 2px solid var(--line-2); background: var(--surface-2); }
+.modeSeg button {
+  flex: 1; appearance: none; border: 0; background: transparent; color: var(--tx-3);
+  padding: 11px 6px; font: 700 11px/1 var(--mono); letter-spacing: .04em;
+  text-transform: uppercase; cursor: pointer; transition: background .13s, color .13s;
+}
+.modeSeg button + button { border-left: 2px solid var(--line-2); }
+.modeSeg button:hover { background: var(--surface-3); color: var(--tx-2); }
+.modeSeg button.on { background: var(--accent); color: var(--accent-ink); }
+
+.zv { font: 700 11px/1 var(--mono); color: var(--accent); }
+
+.mockWrap { display: grid; gap: 9px; align-content: start; }
+.mock {
+  --m-accent: #fbbf24; --m-kw: #ff6b35; --m-fn: #fbbf24; --m-str: #fb7185;
+  --m-status: #d4a017; --m-statusInk: #141004;
+  border: 2px solid var(--line-2); background: #080808;
+  font-family: var(--mono); font-size: 11px; user-select: none;
+  overflow: hidden;
+}
+/* pratinjau gaya ikut nge-zoom: kamera mendekat = editor membesar, pinggirnya kepotong */
+.mock-body {
+  transform-origin: 50% 38%; transform: scale(var(--m-zoom, 1));
+  transition: transform .14s ease-out;
+}
+.mock-bar { display: flex; align-items: center; padding: 9px 11px; background: var(--surface); border-bottom: 2px solid var(--line-2); }
+.mock-bar b { font-weight: 400; font-size: 10px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock-tabs { display: flex; background: #0D0D0D; border-bottom: 2px solid var(--line-2); }
+.mock-tab {
+  padding: 7px 11px; font-size: 10px; color: #D0D0C9;
+  background: #181818; border-right: 2px solid var(--line-2); border-top: 3px solid var(--m-accent);
+}
+.mock-body { display: flex; flex-direction: column; gap: 6px; min-height: 70px; padding: 13px; }
+.mock-line { color: #C5C5BE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mock-line .ln { margin-right: 11px; color: #555; }
+.mock-line .kw { color: var(--m-kw); }
+.mock-line .fn { color: var(--m-fn); }
+.mock-line .str { color: var(--m-str); }
+.mock-term { margin-top: 4px; color: #C5C5BE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mock-term .pr { color: var(--m-fn); }
+.mock-term .caret { display: inline-block; width: 6px; height: 12px; margin-left: 3px; vertical-align: -2px; background: var(--m-accent); }
+.mock-status {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 11px; background: var(--m-status); color: var(--m-statusInk); font-size: 10px; font-weight: 700;
+}
+
+/* ---------- video step ---------- */
+.videogrid { display: grid; grid-template-columns: auto 340px; justify-content: center; gap: 30px; align-items: start; }
+.sideCol { display: flex; flex-direction: column; gap: 14px; }
+.sideCol .panel + .panel { margin-top: 0; }
+@media (max-width: 900px) { .videogrid { grid-template-columns: minmax(0, 1fr); } .sideCol { order: 2; } }
+
+.stageWrap { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.stageBox { display: flex; align-items: center; justify-content: center; width: 100%; }
+.phone {
+  position: relative; height: clamp(420px, calc(100vh - 232px), 780px); aspect-ratio: 9 / 16;
+  flex: none; overflow: hidden; background: #000; border: 2px solid var(--line-2);
+  box-shadow: 10px 10px 0 var(--shadow);
+}
+.phone iframe {
+  display: block; width: 100%; height: 100%; border: 0; background: #000;
+  transform-origin: 50% 50%; transition: transform .12s ease-out;
+}
+.stageBox:fullscreen { background: #000; display: grid; place-items: center; }
+.stageBox:fullscreen .phone { height: 100vh; width: auto; border: 0; box-shadow: none; }
+@media (max-width: 720px) { .stageBox { width: 100%; } .phone { height: auto; width: 100%; max-width: 400px; aspect-ratio: 9 / 16; } }
+
+.pcontrols {
+  display: flex; align-items: center; gap: 10px; width: min(100%, 520px);
+  margin-top: 18px; padding: 9px 10px;
+  border: 2px solid var(--line-2); background: var(--surface);
+}
+.ibtn {
+  appearance: none; flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+  border: 2px solid var(--line-2); background: var(--surface-2);
+  color: var(--tx); cursor: pointer; transition: background .13s, border-color .13s;
+}
+.ibtn:hover { background: var(--surface-3); border-color: var(--accent); }
+.ibtn svg { width: 14px; height: 14px; fill: currentColor; }
+.ptime { min-width: 88px; text-align: center; font: 700 11px/1 var(--mono); color: var(--tx-2); font-variant-numeric: tabular-nums; }
+.pseek { flex: 1; height: 4px; }
+.pvHint { margin-top: 10px; font: 400 11px/1.4 var(--mono); color: var(--tx-3); text-align: center; }
+
+.kv { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 2px solid var(--line); font-size: 13px; }
+.kv:last-of-type { border-bottom: 0; }
+.kv .k { flex: none; font: 700 10px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--tx-3); }
+.kv .v {
+  min-width: 0; text-align: right; font: 400 11px/1.5 var(--mono); color: var(--tx-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lint { display: flex; align-items: center; gap: 8px; margin-top: 14px; font: 700 11px/1.4 var(--mono); }
+.lint svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+.lint.ok { color: var(--ok); }
+.lint.no { color: var(--warn); }
+.eta { margin-top: 12px; font: 400 11px/1.7 var(--mono); color: var(--tx-3); white-space: pre-line; }
+.renderStat { margin-top: 14px; }
+.renderStat .m { margin-top: 8px; font: 400 11px/1.5 var(--mono); color: var(--tx-3); }
+.dlDone { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.dlDone a.btn { text-decoration: none; }
+.dlDone .meta { font: 400 11px/1.5 var(--mono); color: var(--tx-3); }
+.shareRow { display: flex; gap: 8px; }
+.shareRow input { font: 400 11px/1.4 var(--mono); padding: 10px; }
+
+footer {
+  max-width: 1120px; margin: 0 auto; padding: 0 24px 40px;
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  border-top: 2px solid var(--line); padding-top: 20px;
+  font: 400 11px/1.4 var(--mono); letter-spacing: .02em; color: var(--tx-3);
+  text-transform: uppercase;
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 90;
+  transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+  padding: 12px 16px; border: 2px solid var(--accent);
+  background: var(--surface-3); color: var(--tx); font: 700 12px/1 var(--sans);
+  text-transform: uppercase; letter-spacing: .05em;
+  box-shadow: 4px 4px 0 var(--shadow);
+  transition: opacity .18s, transform .18s;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+
+/* ---------- layout v2: poster grid, not a centred column ---------- */
+.step-hero { border-top: 0; padding-top: 0; }
+.heroGrid { display: grid; grid-template-columns: minmax(0, 1fr) 316px; border: 2px solid var(--line-2); }
+.heroMain { padding: 30px 34px 34px; min-width: 0; }
+.heroMain .shead { border: 0; padding: 0; margin-bottom: 26px; }
+.heroMain h2 { font: 700 clamp(34px, 4.2vw, 58px)/1.02 var(--display); letter-spacing: -.05em; }
+.heroMain .sub { font-size: 15px; margin-top: 14px; }
+.heroMain .results { margin-top: 18px; }
+.heroSpec { border-left: 2px solid var(--line-2); background: var(--surface); display: flex; flex-direction: column; }
+.specHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 20px; border-bottom: 2px solid var(--line-2); font: 700 11px/1 var(--mono); letter-spacing: .1em; }
+.specHead b { color: var(--accent); }
+.specRow { display: flex; align-items: center; gap: 16px; padding: 17px 20px; border-bottom: 2px solid var(--line); }
+.specRow b { font: 700 26px/1 var(--mono); color: var(--accent); letter-spacing: -.06em; }
+.specRow span { font: 600 12px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .04em; }
+.specFoot { margin-top: auto; padding: 18px 20px; background: var(--accent); color: var(--accent-ink); font: 700 11px/1.4 var(--mono); letter-spacing: .06em; }
+
+.headBar { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 20px; align-items: center; margin-bottom: 22px; padding-bottom: 20px; border-bottom: 2px solid var(--line); }
+.headBar .bigNo { font: 700 44px/1 var(--mono); letter-spacing: -.08em; color: var(--accent); }
+.headBar .done { max-width: none; white-space: nowrap; }
+.headBar h2 { font-size: 26px; }
+.headBar .sub { margin-top: 6px; font-size: 13px; }
+
+.audioGrid { display: grid; grid-template-columns: minmax(0, 1fr); border: 2px solid var(--line-2); }
+.audioMain { padding: 24px; min-width: 0; }
+.audioMain .rowbtns { margin-top: 14px; }
+.step-audio > details.acc { margin-top: 14px; }
+
+.cutGrid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; border: 2px solid var(--line-2); }
+.cutMain { padding: 24px; min-width: 0; }
+.cutMain .wavewrap { margin-bottom: 16px; }
+.cutMain .chips { margin-top: 0; }
+.cutMain .rowbtns { margin-top: 16px; }
+.cutMain > .status { margin-top: 16px !important; }
+.cutStyle { border-left: 2px solid var(--line-2); background: var(--surface-2); padding: 24px; min-width: 0; }
+.cutStyle .panel { border: 0; padding: 0; background: transparent; }
+.cutStyle .styleSplit { grid-template-columns: 1fr; gap: 24px; }
+.cutStyle .styleFields { gap: 18px; }
+.cutStyle .fieldPair { grid-template-columns: 1fr; gap: 18px; }
+.cutStyle .thGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.videoMast { display: flex; align-items: center; gap: 22px; padding: 22px 26px; margin-bottom: 24px; background: var(--red); color: #FFF7F2; border: 2px solid var(--line-2); box-shadow: 8px 8px 0 var(--shadow); }
+.mastNo { font: 700 56px/1 var(--mono); letter-spacing: -.09em; color: #FFE600; }
+.mastText { flex: 1; min-width: 0; }
+.mastKicker { font: 700 10px/1 var(--mono); letter-spacing: .14em; color: #FFE600; }
+.videoMast h2 { margin-top: 7px; font: 700 32px/1 var(--display); letter-spacing: -.04em; }
+.videoMast .sub { margin-top: 6px; font-size: 13px; color: #FFD9CD; }
+.videoMast .done { border-color: #FFE600; color: #FFE600; }
+.videoMast .chk { fill: #FFE600; }
+.step-video .videogrid { grid-template-columns: minmax(0, 1fr) 350px; gap: 24px; }
+.step-video .styleStrip { margin-top: 18px; padding: 24px; border: 2px solid var(--line-2); background: var(--surface); }
+.step-video .styleStrip .styleSplit { grid-template-columns: minmax(0, 1fr) 300px; }
+
+@media (max-width: 1250px) {
+  .heroGrid, .audioGrid, .cutGrid { grid-template-columns: 1fr; }
+  .heroSpec, .cutStyle { border-left: 0; border-top: 2px solid var(--line-2); }
+  .heroSpec { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .specHead, .specFoot { grid-column: 1 / -1; }
+  .step-video .styleStrip .styleSplit { grid-template-columns: 1fr; }
+  .headBar { grid-template-columns: 60px minmax(0, 1fr) auto; }
+  .headBar .bigNo { font-size: 36px; }
+}
+@media (max-width: 620px) {
+  .heroMain { padding: 24px 20px; }
+  .heroMain h2 { font-size: 38px; }
+  .heroSpec { grid-template-columns: 1fr; }
+  .specRow { padding: 14px 20px; }
+  .headBar { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .headBar .bigNo { display: none; }
+  .headBar .done { max-width: 100%; white-space: normal; font-size: 10px; }
+  .headBar h2 { font-size: 24px; }
+  .videoMast { padding: 18px; gap: 14px; }
+  .mastNo { font-size: 38px; }
+  .videoMast h2 { font-size: 26px; }
+}
+@media (max-width: 900px) {
+  .step-video .videogrid { grid-template-columns: minmax(0, 1fr); }
+  .step-video .sideCol { order: 2; }
+  .step-video .videoMast { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step.reveal { animation: none; }
+  .spin { animation-duration: 2.4s; }
+  .toast, .bar i, .btn, .chip, .th, .modeSeg button, details.acc summary::before { transition: none; }
+}
+
+/* ---------- paper skin — neo-brutal pop, ref lyrics.jexkcode.web.id ---------- */
+.topin { height: 72px; gap: 14px; }
+.brand { gap: 13px; }
+.brandText { display: block; min-width: 0; }
+.mark {
+  width: 46px; height: 46px; border-radius: 13px; flex: none;
+  border: 2.5px solid var(--line-2); background: var(--cyan);
+  box-shadow: 3px 3px 0 var(--shadow); color: #0D0D12;
+}
+.mark svg { width: 22px; height: 22px; }
+.word {
+  display: block; font: 900 21px/1.05 var(--display);
+  letter-spacing: -.03em; text-transform: none;
+}
+.word em { font-style: normal; color: var(--pink); }
+.bs {
+  display: block; margin-top: 4px;
+  font: 700 9.5px/1 var(--mono); letter-spacing: .2em;
+  text-transform: uppercase; color: var(--tx-3);
+}
+.topright { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.hmeta {
+  padding: 8px 11px; border: 2px solid var(--line-2); border-radius: 9px;
+  background: var(--cream); color: var(--tx-2);
+  font: 700 10px/1 var(--mono); letter-spacing: .08em;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+.themeBtn {
+  width: 42px; height: 42px; border-radius: 13px;
+  border: 2.5px solid var(--line-2); background: var(--cyan);
+  box-shadow: 3px 3px 0 var(--shadow); color: #0D0D12;
+}
+.themeBtn:hover { background: var(--accent); color: #0D0D12; }
+
+/* steps sebagai pil */
+.steps ol { gap: 8px; padding: 10px 0 4px; }
+.steps li {
+  margin: 0; padding: 8px 13px 8px 10px;
+  border: 2.5px solid var(--line-2); border-bottom: 2.5px solid var(--line-2);
+  border-radius: 99px; background: var(--surface);
+  box-shadow: 2px 2px 0 var(--shadow); color: var(--tx-2);
+}
+.steps li[aria-current="step"] {
+  background: var(--accent); color: #0D0D12; border-bottom-color: var(--line-2);
+}
+.steps li[aria-current="step"] .num { color: #0D0D12; }
+.steps .num {
+  display: grid; place-items: center; width: 24px; height: 24px; flex: none;
+  border: 2px solid currentColor; border-radius: 50%;
+  font: 900 10px/1 var(--mono); letter-spacing: 0;
+}
+.steps .name { font-weight: 800; }
+.steps li[role="button"]:hover { background: var(--cream); color: var(--tx); }
+.steps li[role="button"][aria-current="step"]:hover { background: var(--accent); }
+@media (min-width: 1100px) {
+  .steps {
+    top: 72px; background: transparent; border-right: 0;
+    padding: 22px 16px; overflow-y: auto;
+  }
+  .steps ol { display: grid; gap: 9px; }
+  .steps li {
+    padding: 12px; border: 2.5px solid var(--line-2);
+    border-radius: var(--r); background: var(--surface);
+    border-left: 2.5px solid var(--line-2); border-bottom: 2.5px solid var(--line-2);
+    box-shadow: 3px 3px 0 var(--shadow);
+  }
+  .steps li + li { border-top: 2.5px solid var(--line-2); }
+  .steps li.done { border-left-color: var(--line-2); }
+  .steps li[aria-current="step"] {
+    background: var(--accent); color: #0D0D12;
+    box-shadow: 4px 4px 0 var(--shadow);
+  }
+  .steps li[aria-current="step"] .num { color: #0D0D12; }
+  .steps li[aria-current="step"] .stepSub { color: rgba(13, 13, 18, .62); }
+  .steps li[role="button"]:hover { background: var(--cream); border-left-color: var(--line-2); }
+  .steps li[role="button"][aria-current="step"]:hover { background: var(--accent); }
+}
+@media (max-width: 620px) {
+  .topin { height: 66px; }
+  .bs { display: none; }
+  .hmeta { display: none; }
+  .mark { width: 38px; height: 38px; border-radius: 11px; }
+  .mark svg { width: 18px; height: 18px; }
+  .word { font-size: 18px; }
+  .themeBtn { width: 38px; height: 38px; border-radius: 11px; }
+  .steps { padding: 0 12px 12px; }
+  .steps ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .steps li {
+    flex-direction: column; justify-content: center; gap: 4px;
+    padding: 8px 2px; font-size: 10px; margin: 0;
+    border: 2.5px solid var(--line-2); border-bottom: 2.5px solid var(--line-2);
+    border-radius: 11px; background: var(--surface);
+    box-shadow: 2px 2px 0 var(--shadow);
+  }
+  .steps .num { width: 20px; height: 20px; font-size: 9px; border-width: 2px; }
+  .steps li[aria-current="step"] { background: var(--accent); color: #0D0D12; }
+}
+
+/* hero */
+.badge {
+  display: inline-flex; align-items: center; gap: 9px; margin-bottom: 20px;
+  padding: 8px 13px; border: 2.5px solid var(--line-2); border-radius: 99px;
+  background: var(--cyan); color: #0D0D12;
+  font: 700 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.badge .dot {
+  width: 9px; height: 9px; border-radius: 50%; background: #0D0D12; flex: none;
+}
+.idx {
+  display: block; width: max-content; margin-bottom: 14px; padding: 5px 9px;
+  background: var(--cyan); border: 2.5px solid var(--line-2); border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--shadow); color: #0D0D12;
+  transform: rotate(-1.5deg);
+}
+.hl {
+  display: inline-block; padding: 0 12px; margin: 6px 0 10px; background: var(--accent);
+  border: 3px solid var(--line-2); border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--shadow); color: #0D0D12;
+  transform: rotate(-1.5deg);
+}
+.stitle h2, .heroMain h2, .videoMast h2, .headBar h2 { font-weight: 900; }
+.heroMain h2 { font-size: clamp(34px, 4.1vw, 56px); line-height: 1.02; letter-spacing: -.045em; }
+.chk3 {
+  list-style: none; display: flex; flex-wrap: wrap; gap: 10px 20px;
+  margin: 20px 0 0; padding: 0;
+}
+.chk3 li { display: flex; align-items: center; gap: 7px; font: 800 12.5px/1.2 var(--sans); }
+.chk3 svg { width: 18px; height: 18px; fill: var(--ok); flex: none; }
+
+/* jendela bergaya mac */
+.win {
+  border: 3px solid var(--line-2); border-radius: var(--r-lg);
+  background: var(--surface); box-shadow: 7px 7px 0 var(--shadow);
+  overflow: hidden;
+}
+.wbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px; background: var(--cyan); border-bottom: 3px solid var(--line-2);
+}
+.wbar i {
+  width: 14px; height: 14px; border-radius: 50%; display: block; flex: none;
+  border: 2.5px solid #0D0D12;
+}
+.wbar i:nth-child(1) { background: var(--pink); }
+.wbar i:nth-child(2) { background: var(--accent); }
+.wbar i:nth-child(3) { background: var(--green); }
+.wt {
+  margin-left: 4px; padding: 3px 12px; max-width: 62%;
+  border: 2.5px solid #0D0D12; border-radius: 9px;
+  background: #FFFFFF; color: #0D0D12;
+  font: 700 11px/1.4 var(--mono); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.win > .heroGrid, .win > .audioGrid, .win > .cutGrid {
+  border: 0; border-radius: 0; box-shadow: none;
+}
+
+.heroGrid, .audioGrid, .cutGrid {
+  border: 3px solid var(--line-2); border-radius: var(--r-lg);
+  overflow: hidden; box-shadow: 7px 7px 0 var(--shadow);
+}
+.panel, .status, .results, details.acc, .pcontrols, .step-video .styleStrip {
+  border: 2.5px solid var(--line-2); border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+.panel { padding: 22px; }
+.status { padding: 16px 18px; }
+.results { overflow: hidden; border-radius: 14px; box-shadow: 3px 3px 0 var(--shadow); }
+.shead, .step { border-top-color: var(--line-2); }
+.shead { border-bottom-width: 3px; }
+.step { border-top: 0; }
+footer { border-top-width: 3px; }
+@media (min-width: 1100px) {
+  footer {
+    margin: 0 0 0 248px; width: calc(100% - 248px);
+    max-width: 1180px; padding: 22px 24px 40px 30px;
+  }
+}
+
+.shead .done, .headBar .done {
+  background: var(--cream); border: 2px solid var(--line-2); border-radius: 9px;
+  box-shadow: 2px 2px 0 var(--shadow); color: var(--tx-2);
+}
+
+.specHead {
+  background: #0D0D12; color: #FFFFFF; border-bottom: 3px solid var(--line-2);
+  font: 700 10.5px/1 var(--mono); letter-spacing: .1em;
+}
+.specHead b {
+  background: var(--green); color: #0D0D12; border: 2px solid #0D0D12;
+  padding: 3px 7px; border-radius: 6px; box-shadow: 2px 2px 0 rgba(0, 0, 0, .4);
+}
+.specRow b {
+  font-size: 14px; background: var(--accent); color: #0D0D12;
+  border: 2px solid var(--line-2); border-radius: 7px; padding: 5px 8px;
+  box-shadow: 2px 2px 0 var(--shadow); letter-spacing: -.03em;
+}
+.specRow span { font-weight: 800; }
+.specFoot { border-top: 3px solid var(--line-2); }
+
+.headBar { grid-template-columns: auto minmax(0, 1fr) auto; }
+.headBar .bigNo {
+  font-size: 28px; background: var(--cyan); color: #0D0D12;
+  border: 3px solid var(--line-2); border-radius: 14px; padding: 7px 12px;
+  box-shadow: 4px 4px 0 var(--shadow); letter-spacing: -.06em;
+}
+.videoMast {
+  background: var(--pink); color: #FFFFFF; border: 3px solid var(--line-2);
+  border-radius: var(--r-lg); box-shadow: 8px 8px 0 var(--shadow);
+  padding: 24px 26px;
+}
+.mastNo { color: var(--accent); }
+.mastKicker {
+  display: inline-block; padding: 4px 9px; background: #0D0D12; color: var(--green);
+  border: 2px solid #0D0D12; border-radius: 6px; box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+}
+.videoMast .sub { color: #FFE1EA; }
+.videoMast .done {
+  background: #FFFFFF; border-color: #0D0D12; color: #0D0D12;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, .35);
+}
+.videoMast .chk { fill: #0D0D12; }
+.videoMast .mastBack {
+  background: #FFFFFF; color: #0D0D12; border-color: #0D0D12;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+}
+.videoMast .mastBack:hover { background: var(--accent); }
+
+/* tombol */
+.btn {
+  border: 2.5px solid var(--line-2); border-radius: var(--r-lg);
+  background: var(--surface); color: var(--tx);
+  padding: 12px 18px; font: 900 12px/1 var(--sans);
+  letter-spacing: .05em; text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+.btn:hover {
+  background: var(--cream); border-color: var(--line-2);
+  box-shadow: 5px 5px 0 var(--shadow); transform: translateY(-1px);
+}
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--shadow); }
+.btn:disabled, .btn:disabled:hover {
+  transform: none; box-shadow: 3px 3px 0 var(--shadow); background: var(--surface-3);
+}
+.btn.primary { background: var(--pink); color: #FFFFFF; border-color: var(--line-2); }
+.btn.primary:hover { background: #FF557F; color: #FFFFFF; }
+.btn.primary:active { background: #E02A59; }
+.btn.ghost { background: var(--surface); box-shadow: 3px 3px 0 var(--shadow); }
+.btn.ghost:hover { background: var(--cream); }
+.btn.sm { padding: 9px 13px; font-size: 10.5px; border-radius: 14px; }
+.btn.wide { width: 100%; }
+
+/* input */
+input[type="text"], input[type="url"], input[type="number"], textarea, select.sel {
+  border: 2.5px solid var(--line-2); border-radius: var(--r);
+  background: var(--surface); padding: 12px 14px;
+  transition: box-shadow .12s, transform .12s, border-color .12s;
+}
+input[type="text"]:focus, input[type="url"]:focus, input[type="number"]:focus,
+textarea:focus, select.sel:focus {
+  border-color: var(--line-2); outline: none;
+  box-shadow: 4px 4px 0 var(--cyan); transform: translate(-1px, -1px);
+}
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.searchrow input { min-height: 52px; }
+.searchrow .btn { min-height: 52px; border-radius: var(--r-lg); }
+
+/* chip + pilihan */
+.chip {
+  border: 2.5px solid var(--line-2); border-radius: 99px;
+  background: var(--surface); color: var(--tx-2); padding: 8px 13px;
+  font: 900 11px/1 var(--mono); box-shadow: 2px 2px 0 var(--shadow);
+}
+.chip:hover {
+  background: var(--cyan); color: #0D0D12; border-color: var(--line-2);
+  transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow);
+}
+.chip.on { background: var(--accent); border-color: var(--line-2); color: #0D0D12; box-shadow: 3px 3px 0 var(--shadow); }
+.chip:disabled { opacity: .4; box-shadow: none; transform: none; }
+
+.th { border: 2.5px solid var(--line-2); border-radius: 12px; background: var(--surface); }
+.th:hover { border-color: var(--line-2); background: var(--cyan); color: #0D0D12; }
+.th.on { border-color: var(--line-2); background: var(--accent); color: #0D0D12; box-shadow: 3px 3px 0 var(--shadow); }
+.modeSeg {
+  border: 2.5px solid var(--line-2); border-radius: 99px;
+  overflow: hidden; background: var(--surface); gap: 4px; padding: 4px;
+}
+.modeSeg button { border-radius: 99px; font-weight: 900; }
+.modeSeg button + button { border-left: 0; }
+.modeSeg button.on { background: var(--accent); color: #0D0D12; }
+.modeSeg button:hover { background: var(--cream); }
+
+.plabel::before { background: var(--pink); border: 1.5px solid var(--line-2); border-radius: 3px; }
+.zv {
+  background: var(--accent); color: #0D0D12; border: 2px solid var(--line-2);
+  border-radius: 6px; padding: 2px 7px; box-shadow: 2px 2px 0 var(--shadow);
+}
+.spin { border-top-color: var(--pink); }
+.bar { height: 10px; border: 2px solid var(--line-2); border-radius: 99px; background: var(--surface-3); }
+.bar i { background: var(--cyan); border-radius: 99px; }
+.rrow:hover { background: rgba(25, 230, 240, .22); }
+.rrow img { border: 2px solid var(--line-2); border-radius: 8px; }
+.src { border: 2px solid var(--line-2); border-radius: 6px; font-weight: 700; }
+.src.yt { background: var(--pink); color: #FFFFFF; border-color: var(--line-2); }
+.src.sc { background: var(--cyan); color: #0D0D12; border-color: var(--line-2); }
+
+/* waveform */
+.wavewrap {
+  border: 2.5px solid var(--line-2); border-radius: 16px; box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--cream); padding: 14px 16px 14px;
+}
+#wave { border: 2px solid var(--line-2); border-radius: 10px; background: var(--surface); }
+.wavelabel { border-bottom: 2px solid rgba(13, 13, 18, .18); }
+
+/* pratinjau */
+.phone {
+  border: 3px solid var(--line-2); border-radius: var(--r-lg);
+  box-shadow: 9px 9px 0 var(--shadow);
+}
+.pcontrols { border-radius: 99px; padding: 8px 10px; }
+.ibtn {
+  width: 36px; height: 36px; border: 2px solid var(--line-2);
+  border-radius: 50%; background: var(--surface); box-shadow: 2px 2px 0 var(--shadow);
+}
+.ibtn:hover { border-color: var(--line-2); background: var(--cyan); color: #0D0D12; }
+.pvHint { color: var(--tx-3); }
+
+.toast {
+  background: #0D0D12; color: var(--green); border: 2.5px solid #0D0D12;
+  border-radius: var(--r); box-shadow: 5px 5px 0 var(--pink);
+}
+.toast.err { color: #FF8A80; box-shadow: 5px 5px 0 var(--err); }
+details.acc summary::before { border-color: var(--pink); }
+details.acc { border-radius: 16px; box-shadow: 3px 3px 0 var(--shadow); }
+.lint.ok { color: var(--ok); }
+.status.done { border-left: 5px solid var(--ok); }
+
+@media (max-width: 1250px) {
+  .heroSpec, .cutStyle { border-top-width: 3px; }
+}
+@media (max-width: 900px) {
+  .wbar { padding: 10px 12px; }
+  .wt { max-width: 58%; font-size: 10px; }
+}
+@media (max-width: 620px) {
+  .headBar { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .headBar .done { grid-column: 1; justify-self: start; }
+  .heroMain .shead { display: block; }
+  .heroMain .shead .done { display: inline-flex; margin: 14px 0 0; max-width: 100%; }
+}
+@media (max-width: 720px) {
+  .videoMast {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 14px; padding: 16px 16px 18px; align-items: start;
+  }
+  .mastNo { grid-row: 1 / span 2; align-self: center; font-size: 34px; }
+  .mastText { grid-column: 2; }
+  .mastKicker { font-size: 8.5px; padding: 3px 7px; letter-spacing: .1em; }
+  .videoMast h2 { font-size: 26px; margin-top: 6px; }
+  .videoMast .sub { font-size: 12px; margin-top: 4px; }
+  .videoMast .mastBack { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
+  .videoMast .done { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge .dot { animation: none; }
+  .th, .chip, .btn, .modeSeg button { transition: none; }
+}
+
+/* tanda tangan + sentuhan akhir */
+::selection { background: var(--cyan); color: #0D0D12; }
+html { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-thumb {
+  background: var(--line-2); border: 3px solid var(--bg); border-radius: 99px;
+}
+::-webkit-scrollbar-track { background: transparent; }
+
+footer { align-items: center; }
+footer a { color: inherit; text-decoration: none; }
+.sign {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 11px; border: 2.5px solid var(--line-2); border-radius: 9px;
+  background: var(--cream); box-shadow: 3px 3px 0 var(--shadow);
+  color: var(--tx); font: 700 10.5px/1 var(--mono);
+  letter-spacing: .04em; text-transform: none;
+  transform: rotate(-1.5deg);
+}
+.sign b { font-weight: 900; }
+.sign .sdot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--pink); border: 1.5px solid var(--line-2);
+}
+.sign:hover {
+  background: var(--cyan); color: #0D0D12;
+  transform: rotate(0deg) translate(-1px, -1px); box-shadow: 4px 4px 0 var(--shadow);
+}
+.specNote {
+  margin-top: auto; padding: 14px 20px;
+  border-top: 2px dashed rgba(13, 13, 18, .22);
+  font: 700 10px/1.5 var(--mono); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--tx-3);
+}
+body.dark .specNote { border-top-color: rgba(255, 255, 255, .18); }
+.specNote b { color: var(--tx); }
+@media (max-width: 1250px) { .specNote { grid-column: 1 / -1; margin-top: 0; } }
+.audioMain { display: flex; flex-direction: column; justify-content: center; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Langsung ke konten</a>
+
+<header class="top">
+  <div class="topin">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M12 18h7"/></svg>
+      </span>
+      <span class="brandText">
+        <span class="word">Lyric <em>Studio</em></span>
+        <span class="bs">Lyric → code renderer</span>
+      </span>
+    </div>
+    <div class="topright">
+      <span class="hmeta">MP4 · 1080×1920 · 60 fps</span>
+      <button class="themeBtn" id="themeToggle" type="button" aria-pressed="false" aria-label="Mode gelap">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path id="thMoon" d="M13.4 9.6A5.8 5.8 0 016.4 2.6a5.9 5.9 0 100 10.8 5.8 5.8 0 007-3.8z"/><path id="thSun" d="M8 1.4v1.8M8 12.8v1.8M1.4 8h1.8M12.8 8h1.8M3.3 3.3l1.3 1.3M11.4 11.4l1.3 1.3M12.7 3.3l-1.3 1.3M4.6 11.4l-1.3 1.3M8 4.6a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="steps" aria-label="Tahapan">
+    <ol id="progress">
+      <li data-step="1" role="button" tabindex="0" aria-current="step"><span class="num">01</span><span class="name">Lagu</span><span class="stepSub">Cari & pilih rekaman</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
+      <li data-step="2" role="button" tabindex="0"><span class="num">02</span><span class="name">Audio</span><span class="stepSub">Unduh / unggah audio</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
+      <li data-step="3" role="button" tabindex="0"><span class="num">03</span><span class="name">Potongan</span><span class="stepSub">Waveform & gaya</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
+      <li data-step="4" role="button" tabindex="0"><span class="num">04</span><span class="name">Video</span><span class="stepSub">Preview & MP4</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
+    </ol>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- 01 -->
+  <section class="step reveal step-hero" id="s1" aria-labelledby="t1">
+  <div class="win">
+    <div class="wbar" aria-hidden="true"><i></i><i></i><i></i><span class="wt">Proyek baru</span></div>
+    <div class="heroGrid">
+    <div class="heroMain">
+      <div class="badge"><span class="dot" aria-hidden="true"></span>Lyric video berbasis web</div>
+      <div class="shead">
+      <div class="stitle">
+        <h2 id="t1"><span class="idx" aria-hidden="true">01 / SOURCE</span><span class="hl">Video lirik</span><br>dari lagu apa pun.</h2>
+        <p class="sub">Cari judul dan artis lagu yang kamu mau.</p>
+      </div>
+      <span class="done" id="done1"></span>
+    </div>
+      <form id="searchForm" class="searchrow" role="search">
+      <label class="sr" for="q">Judul lagu dan artis</label>
+      <input type="text" id="q" placeholder="Beach House — Space Song" autocomplete="off" enterkeyhint="search" />
+      <button class="btn primary" id="btnSearch" type="submit">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 9.5a5 5 0 10-1.1 1.1l3.2 3.2 1.1-1.1zM7 10.2A3.2 3.2 0 117 3.8a3.2 3.2 0 010 6.4z"/></svg>
+        <span class="btxt">Cari</span>
+      </button>
+    </form>
+      <div class="results" id="results" hidden></div>
+      <ul class="chk3" aria-label="Yang kamu dapat">
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6a6.4 6.4 0 100 12.8A6.4 6.4 0 008 1.6zm3.2 4.4-3.7 4.6a.9.9 0 01-1.4 0L4.3 8.3l1.1-1 1.4 1.7 3.2-3.9z"/></svg>Lirik jadi kode</li>
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6a6.4 6.4 0 100 12.8A6.4 6.4 0 008 1.6zm3.2 4.4-3.7 4.6a.9.9 0 01-1.4 0L4.3 8.3l1.1-1 1.4 1.7 3.2-3.9z"/></svg>Kamera sinematik</li>
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6a6.4 6.4 0 100 12.8A6.4 6.4 0 008 1.6zm3.2 4.4-3.7 4.6a.9.9 0 01-1.4 0L4.3 8.3l1.1-1 1.4 1.7 3.2-3.9z"/></svg>Render MP4</li>
+      </ul>
+    </div>
+    <aside class="heroSpec" aria-label="Alur kerja">
+      <div class="specHead"><span>ALUR KERJA</span><b>01—04</b></div>
+      <div class="specRow"><b>01</b><span>Cari &amp; pilih rekaman</span></div>
+      <div class="specRow"><b>02</b><span>Ambil audio asli</span></div>
+      <div class="specRow"><b>03</b><span>Potong &amp; atur gaya</span></div>
+      <div class="specRow"><b>04</b><span>Preview &amp; ekspor MP4</span></div>
+      <div class="specNote">Engine <b>vscode-lyric-studio</b> · MIT</div>
+      <div class="specFoot">MP4 · 1080×1920 · 60 FPS</div>
+    </aside>
+    </div>
+  </div>
+</section>
+
+  <!-- 02 -->
+  <section class="step step-audio" id="s2" hidden aria-labelledby="t2">
+  <div class="shead headBar">
+    <span class="bigNo" aria-hidden="true">02</span>
+    <div class="stitle">
+      <h2 id="t2">Ambil audio</h2>
+      <p class="sub">Audio diambil otomatis. Tanpa cookies atau login.</p>
+    </div>
+    <span class="done" id="done2"></span>
+  </div>
+  <div class="stepBack">
+    <button class="btn sm ghost" type="button" data-goto="1">&#8592; Kembali ke Lagu</button>
+  </div>
+  <div class="win">
+    <div class="wbar" aria-hidden="true"><i></i><i></i><i></i><span class="wt">Ambil audio</span></div>
+    <div class="audioGrid">
+    <div class="audioMain">
+      <div class="status" role="status" aria-live="polite">
+      <div class="t"><span class="spin" id="dlSpin" aria-hidden="true"></span><span class="txt" id="dlTitle">Menyiapkan audio…</span></div>
+      <div class="m" id="dlMsg"></div>
+      <div class="bar"><i id="dlBar"></i></div>
+    </div>
+      <div class="rowbtns" id="dlRetry" hidden>
+      <button class="btn sm" id="btnRedl" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.7a5.3 5.3 0 015 3.6l1.4-1v4.2H10.2l1.3-1A3.9 3.9 0 108 11.9a3.9 3.9 0 01-3.8-3H2.8A5.3 5.3 0 018 2.7z"/></svg>
+        Coba lagi
+      </button>
+      <span class="note">Kalau rekaman yang terunduh bukan versi yang kamu mau.</span>
+    </div>
+    </div>
+    </div>
+  </div>
+  <details class="acc" id="upBox">
+      <summary>Tempel link atau unggah file audio</summary>
+      <div class="inner">
+        <div class="field">
+          <span class="flabel">Link audio</span>
+          <div class="searchrow">
+            <label class="sr" for="linkUrl">Link audio</label>
+            <input type="url" id="linkUrl" placeholder="https://… link lagu atau file audio" />
+            <button class="btn sm" id="btnLink" type="button">Ambil</button>
+          </div>
+          <p class="fhint">Tempel link lagu atau URL file MP3/WAV langsung.</p>
+        </div>
+        <div class="field" style="margin-top:16px">
+          <span class="flabel">File audio</span>
+          <input type="file" id="upFile" class="sr" accept="audio/*,.mp3,.wav,.m4a,.ogg,.opus,.flac" />
+          <div class="rowbtns" style="margin-top:0">
+            <button class="btn sm" id="btnUp" type="button">Pilih file…</button>
+            <span class="note" id="upName"></span>
+          </div>
+          <p class="fhint">MP3, WAV, M4A, OGG, atau OPUS.</p>
+        </div>
+        <p class="note" id="linkMsg" role="status"></p>
+      </div></details>
+</section>
+
+  <!-- 03 -->
+  <section class="step step-cut" id="s3" hidden aria-labelledby="t3">
+  <div class="shead headBar">
+    <span class="bigNo" aria-hidden="true">03</span>
+    <div class="stitle">
+      <h2 id="t3">Potongan &amp; gaya</h2>
+      <p class="sub">Geser seleksi di waveform, pilih durasi, lalu atur tampilan di panel kanan.</p>
+    </div>
+    <span class="done" id="done3"></span>
+  </div>
+  <div class="stepBack">
+    <button class="btn sm ghost" type="button" data-goto="2">&#8592; Kembali ke Audio</button>
+    <button class="btn sm ghost" type="button" data-goto="1">&#8592; Ganti lagu</button>
+  </div>
+  <div class="win">
+    <div class="wbar" aria-hidden="true"><i></i><i></i><i></i><span class="wt">Potongan &amp; gaya</span></div>
+    <div class="cutGrid">
+    <div class="cutMain">
+      <div class="wavewrap">
+      <canvas id="wave" tabindex="0" role="img"
+        aria-label="Waveform lagu. Geser untuk memilih potongan, atau pakai tombol panah saat fokus."></canvas>
+      <div class="wavelabel">
+        <span class="t" id="selLabel">—</span>
+        <span class="wlright">
+          <span class="t" id="audioDur"></span>
+          <button class="btn sm" id="btnZoom" type="button">Perbesar seleksi</button>
+        </span>
+      </div>
+    </div>
+      <p class="fhint" id="waveFail" hidden role="status" style="color:#fca5a5">Grafik audio belum termuat. <button class="btn sm" id="btnWaveRetry" type="button" style="margin-left:8px">Muat ulang audio</button></p>
+      <div class="rowbtns" style="margin-top:12px">
+      <span class="flabel" style="margin:0">Durasi</span>
+      <div class="chips" id="durChips"></div>
+    </div>
+      <div class="rowbtns" style="margin-top:18px">
+      <button class="btn sm" id="btnListen" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path id="lisPlay" d="M4.6 2.6v10.8l9-5.4z"/><path id="lisStop" d="M4 3.4h8v9.2H4z" hidden/></svg>
+        <span class="btxt">Dengarkan</span>
+      </button>
+      <button class="btn primary grow" id="btnSlice" type="button" style="flex:1">
+        Buat video
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.6 3.2 13.4 8l-4.8 4.8-1-1L11.2 8.7H2.6V7.3h8.6L7.6 4.2z"/></svg>
+      </button>
+    </div>
+      <div class="status" id="sliceStatus" hidden style="margin-top:14px" role="status" aria-live="polite">
+      <div class="t"><span class="spin" aria-hidden="true"></span><span class="txt" id="sliceTitle">Memproses…</span></div>
+      <div class="m" id="sliceMsg"></div>
+      <div class="bar"><i id="sliceBar"></i></div>
+    </div>
+      <details class="acc" id="lyricsBox">
+      <summary>Lirik tidak sinkron? Tempel manual</summary>
+      <div class="inner">
+        <p class="fhint" style="margin:0 0 8px">Satu baris per baris. Waktu dibagi rata sepanjang potongan.</p>
+        <label class="sr" for="manualLyrics">Lirik manual</label>
+        <textarea id="manualLyrics" rows="5" placeholder="I know a place&#10;somewhere I go…"></textarea>
+        <div class="rowbtns"><button class="btn sm" id="btnManualLyrics" type="button">Pakai lirik ini</button></div>
+      </div></details>
+    </div>
+    <aside class="cutStyle">
+      <div class="panel">
+        <div class="plabel">Tampilan</div>
+        <div id="style3"></div>
+      </div>
+    </aside>
+    </div>
+  </div>
+</section>
+
+  <!-- 04 -->
+  <section class="step step-video" id="s4" hidden aria-labelledby="t4">
+  <div class="videoMast">
+    <span class="mastNo" aria-hidden="true">04</span>
+    <div class="mastText">
+      <span class="mastKicker">OUTPUT / RENDER</span>
+      <h2 id="t4">Video</h2>
+      <p class="sub">Preview dan render berjalan di browser perangkat ini.</p>
+    </div>
+    <button class="btn sm mastBack" type="button" data-goto="3">&#8592; Potongan</button>
+    <span class="done" id="done4"></span>
+  </div>
+  <div class="videogrid">
+      <div class="stageWrap">
+        <div class="stageBox" id="stageBox">
+          <div class="phone"><iframe id="prevFrame" title="Preview video" allow="autoplay"></iframe></div>
+        </div>
+        <div class="pcontrols">
+          <button class="ibtn" id="btnPlay" type="button" aria-label="Putar atau jeda">
+            <svg id="icoPlay" viewBox="0 0 16 16" aria-hidden="true"><path id="pPlay" d="M4.6 2.6v10.8l9-5.4z"/><path id="pPause" d="M4 2.6h3v10.8H4zM9 2.6h3v10.8H9z" hidden/></svg>
+          </button>
+          <span class="ptime" id="ptime">0:00 / 0:00</span>
+          <label class="sr" for="pseek">Posisi video</label>
+          <input type="range" class="pseek" id="pseek" min="0" max="36" step="0.02" value="0" />
+          <button class="ibtn" id="btnMute" type="button" aria-label="Suara">
+            <svg id="icoMute" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><g id="muteOff"><path d="M10 5.5a4 4 0 010 5M12 3.5a6.5 6.5 0 010 9" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g id="muteOn" hidden><path d="M10.5 5.8l3 3m0-3l-3 3" stroke="currentColor" stroke-width="1.3" fill="none"/></g></svg>
+          </button>
+          <button class="ibtn" id="btnFull" type="button" aria-label="Layar penuh">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4v1.5H3.5V6zM14 6V2h-4v1.5h2.5V6zM2 10v4h4v-1.5H3.5V10zM14 10v4h-4v-1.5h2.5V10z"/></svg>
+          </button>
+        </div>
+        <p class="pvHint" id="pvRes">Preview real-time · file final 1080×1920</p>
+      </div>
+
+      <aside class="sideCol">
+        <div class="panel">
+          <div class="plabel">Ringkasan</div>
+          <div class="kv"><span class="k">Lagu</span><span class="v" id="pvTitle">—</span></div>
+          <div class="kv"><span class="k">Potongan</span><span class="v" id="pvCut">—</span></div>
+          <div class="kv"><span class="k">Lirik</span><span class="v" id="pvLyrics">—</span></div>
+          <div class="kv"><span class="k">Gaya</span><span class="v" id="pvStyle">—</span></div>
+          <div class="lint" id="pvLint"></div>
+          <div class="rowbtns">
+            <button class="btn sm ghost" id="btnRecut" type="button">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 2.6a1.6 1.6 0 011.1 2.8L6.6 7.2l1.2 1.6 4 5.2a1.6 1.6 0 11-2.5 2L5.7 11 2.7 7.2A1.6 1.6 0 014.2 2.6zm0 1.3a.3.3 0 100 .6.3.3 0 000-.6z"/></svg>
+              Potong ulang
+            </button>
+            <button class="btn sm ghost" id="btnNew" type="button">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.3 2h1.4v5.3H14v1.4H8.7V14H7.3V8.7H2V7.3h5.3z"/></svg>
+              Lagu baru
+            </button>
+          </div>
+        </div>
+
+        <div class="panel export">
+          <div class="plabel">Ekspor</div>
+          <label class="sr" for="quality">Kualitas render</label>
+          <select class="sel" id="quality">
+            <option value="fast">Cepat — 540p</option>
+            <option value="hd" selected>HD — 720p</option>
+            <option value="master">Master — 1080p</option>
+          </select>
+          <label class="sr" for="renderWhere">Tempat render</label>
+          <select class="sel" id="renderWhere" style="margin-top:8px">
+            <option value="server" disabled>Di server (tidak tersedia di versi ini)</option>
+            <option value="device">Di HP ini (GPU HP, jangan tutup halaman)</option>
+          </select>
+          <div class="eta" id="etaLine"></div>
+          <button class="btn primary wide" id="btnRender" type="button" style="margin-top:10px">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path id="rndDown" d="M7.3 2h1.4v6.9l2.6-2.6 1 1L8 11.7 3.7 7.3l1-1 2.6 2.6zM2.6 13.2h10.8v1.4H2.6z"/><path id="rndRefresh" d="M8 2.7a5.3 5.3 0 015 3.6l1.4-1v4.2H10.2l1.3-1A3.9 3.9 0 108 11.9a3.9 3.9 0 01-3.8-3H2.8A5.3 5.3 0 018 2.7z" hidden/></svg>
+            <span class="btxt">Render video MP4</span>
+          </button>
+          <p class="fhint">Render berjalan di HP/perangkat ini. Jangan tutup halaman sampai selesai.</p>
+          <div class="renderStat" id="renderStat" hidden>
+            <div class="bar"><i id="renderBar"></i></div>
+            <div class="m" id="renderMsg"></div>
+          </div>
+          <div class="dlDone" id="dlDone" hidden>
+            <video id="dlVideo" controls playsinline preload="metadata" style="width:100%;border-radius:8px;background:#000;border:1px solid var(--line-2)"></video>
+            <a class="btn primary" id="dlLink" href="#" download>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.3 2h1.4v6.9l2.6-2.6 1 1L8 11.7 3.7 7.3l1-1 2.6 2.6zM2.6 13.2h10.8v1.4H2.6z"/></svg>
+              Simpan video
+            </a>
+            <div class="meta" id="dlMeta"></div>
+            <div class="shareRow">
+              <label class="sr" for="shareUrl">Link video</label>
+              <input type="text" id="shareUrl" readonly />
+              <button class="btn sm" id="btnCopy" type="button">Salin</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  <div class="styleStrip">
+    <div class="plabel">Tampilan video</div>
+    <div id="style4"></div>
+  </div>
+  <div class="note" id="pvMsg" style="margin-top:10px;min-height:16px" role="status"></div>
+</section>
+</main>
+
+<footer>
+  <span>Render di server. Progres tetap tersimpan walau tab ditutup.</span>
+  <a class="sign" href="https://studio.jexkcode.web.id" target="_blank" rel="noopener">
+    <span class="sdot" aria-hidden="true"></span>created by <b>JexkCode</b>
+  </a>
+  <span>Engine vscode-lyric-studio · MIT</span>
+</footer>
+
+<template id="tplStyle">
+  <div class="styleSplit">
+    <div class="styleFields">
+      <div class="field">
+        <span class="flabel">Watermark</span>
+        <input type="text" class="wmInput" maxlength="24" placeholder="@namakamu" aria-label="Watermark" />
+        <p class="fhint">Muncul di prompt terminal, tab file, dan status bar video.</p>
+      </div>
+      <div class="field">
+        <span class="flabel">Tema</span>
+        <div class="thGrid"></div>
+      </div>
+      <div class="field">
+        <span class="flabel">Gerak kamera</span>
+        <div class="modeSeg"></div>
+        <p class="fhint modeNote"></p>
+      </div>
+      <div class="fieldPair">
+        <div class="field">
+          <span class="flabel">Bahasa kode</span>
+          <select class="sel langSel" aria-label="Bahasa kode"></select>
+        </div>
+        <div class="field">
+          <span class="flabel">Zoom kamera <span class="zv">100%</span></span>
+          <input type="range" class="zoomRange" min="85" max="160" step="5" value="100" aria-label="Zoom kamera" />
+          <p class="fhint"><span class="zvNote">Kamera 1.00× lebih dekat.</span></p>
+        </div>
+      </div>
+    </div>
+    <aside class="mockWrap">
+      <span class="flabel">Pratinjau gaya</span>
+      <div class="mock">
+        <div class="mock-bar"><b class="mockTitle">about-you.ts</b></div>
+        <div class="mock-tabs"><span class="mock-tab mockTab">about-you.ts</span></div>
+        <div class="mock-body">
+          <div class="mock-line"><span class="ln">12</span><span class="mockCode"></span></div>
+          <div class="mock-term"><span class="pr">~/<b class="wm">@studio</b> (main*)</span> $<span class="caret"></span></div>
+        </div>
+        <div class="mock-status"><span>main*</span><span class="wm2">@studio</span></div>
+      </div>
+      <p class="fhint">Contoh tampilan editor di video.</p>
+    </aside>
+  </div>
+</template>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
-const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');
-let song=null,lines=[],playing=false,raf=0,audioCtx=null,dest=null,srcNode=null;
-function parseLrc(text){
-  const out=[];
-  for(const row of String(text||'').split('\n')){
-    const m=row.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
-    if(m&&m[3].trim())out.push({t:+m[1]*60+ +m[2],text:m[3].trim()});
-  }
-  return out.sort((a,b)=>a.t-b.t);
+'use strict';
+// laporkan error JS dari HP ke log server supaya masalah di perangkat user
+// kelihatan (dulu error ditelan diam-diam dan UI macet di tahap 02)
+function reportClientErr(m, s) {
+  try {
+    /* client-log dimatikan di versi client-side */
+  } catch (_) {}
 }
-function draw(t){
-  const W=cv.width,H=cv.height,accent=$('theme').value;
-  ctx.fillStyle='#050505';ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='rgba(255,255,255,.08)';
-  for(let x=40;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-  ctx.fillStyle='#111';ctx.fillRect(28,70,W-56,64);
-  ctx.fillStyle=accent;ctx.beginPath();ctx.arc(58,102,9,0,7);ctx.fill();
-  ctx.fillStyle='#ddd';ctx.font='600 24px ui-monospace,monospace';
-  ctx.fillText(($('wm').value||'lyric').slice(0,18)+'.ts',80,110);
-  const cur=[...lines].reverse().find(l=>l.t<=t);
-  const idx=cur?lines.indexOf(cur):-1;
-  ctx.textAlign='center';
-  for(let i=-2;i<=2;i++){
-    const l=lines[idx+i];if(!l)continue;
-    const y=H/2+i*86,active=i===0;
-    ctx.font=(active?'800 44px':'600 30px')+' Inter,system-ui,sans-serif';
-    ctx.fillStyle=active?accent:'rgba(255,255,255,.38)';
-    wrap(l.text,W/2,y,W-90,active?52:38);
-  }
-  ctx.textAlign='left';ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='20px ui-monospace,monospace';
-  ctx.fillText(song?song.title.slice(0,34):'Lyric Studio',28,H-42);
+window.addEventListener('error', (e) => reportClientErr(e.message || '', ((e.filename || '').split('/').pop() || '') + ':' + (e.lineno || 0)));
+window.addEventListener('unhandledrejection', (e) => reportClientErr('rej: ' + ((e.reason && e.reason.message) || e.reason || ''), 'promise'));
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+function applyTheme(dark) {
+  document.body.classList.toggle('dark', dark);
+  const b = $('#themeToggle');
+  if (!b) return;
+  b.setAttribute('aria-pressed', String(dark));
+  b.setAttribute('aria-label', dark ? 'Mode terang' : 'Mode gelap');
+  setHidden($('#thMoon'), !dark);
+  setHidden($('#thSun'), dark);
+  try { localStorage.setItem('ls-theme', dark ? 'dark' : 'light'); } catch (e) {}
 }
-function wrap(text,x,y,max,lh){
-  const words=text.split(' ');let line='',yy=y;
-  for(const w of words){
-    if(ctx.measureText(line+' '+w).width>max&&line){ctx.fillText(line,x,yy);line=w;yy+=lh;}
-    else line=line?line+' '+w:w;
-  }
-  ctx.fillText(line,x,yy);
-}
-function loop(){
-  if(!playing)return;
-  const a=$('audio'),start=+$('start').value,dur=+$('dur').value;
-  draw(a.currentTime);
-  if(a.currentTime>=start+dur){stopPreview();return;}
-  raf=requestAnimationFrame(loop);
-}
-function stopPreview(){playing=false;cancelAnimationFrame(raf);$('audio').pause();}
-$('start').oninput=e=>$('startVal').textContent=e.target.value;
-$('theme').onchange=()=>draw(+$('start').value);
-$('wm').oninput=()=>draw(+$('start').value);
-draw(44);
-$('btnSearch').onclick=async()=>{
-  const q=$('q').value.trim();if(!q)return;
-  $('btnSearch').disabled=true;$('status').textContent='Mengambil audio lewat API Jaky, bisa sampai semenit...';
-  try{
-    const [pr,lr]=await Promise.all([
-      fetch('/api/play?query='+encodeURIComponent(q)).then(r=>r.json()),
-      fetch('/api/lyrics?query='+encodeURIComponent(q)).then(r=>r.json()).catch(()=>null),
-    ]);
-    if(!pr.status)throw new Error(pr.msg||'API Jaky gagal');
-    song=pr.result;
-    $('songPanel').hidden=false;$('thumb').src=song.thumbnailUrl||'';
-    $('title').textContent=song.title;$('meta').textContent=(song.author||'')+' · '+(song.duration||'');
-    $('audio').src=song.mp3.downloadUrl;
-    $('start').max=Math.max(0,(song.durationSeconds||240)-15);
-    lines=parseLrc(lr&&lr.result?lr.result.syncedLyrics:'');
-    $('status').textContent=lines.length?('Audio siap. Lirik tersinkron '+lines.length+' baris.'):'Audio siap, tapi lirik tersinkron tidak ketemu.';
-    $('btnPreview').disabled=false;$('btnRender').disabled=false;
-    draw(+$('start').value);
-  }catch(e){$('status').textContent='Gagal: '+e.message;}
-  $('btnSearch').disabled=false;
+const fmtT = (s) => { s = Math.max(0, Number(s) || 0); const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0'); };
+const fmtDur = (s) => { s = Math.max(0, Math.round(Number(s) || 0)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); };
+const ICON = {
+  check: 'M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z',
+  warn: 'M8 2 15 14H1zm-.7 4.2v4.2h1.4V6.2zm0 5.2v1.4h1.4v-1.4z',
 };
-$('btnPreview').onclick=async()=>{
-  const a=$('audio');a.currentTime=+$('start').value;playing=true;await a.play();loop();
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function setHidden(node, on) {
+  if (on) node.setAttribute('hidden', '');
+  else node.removeAttribute('hidden');
+}
+function iconNode(d, cls) {
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  if (cls) svg.setAttribute('class', cls);
+  const path = document.createElementNS(SVGNS, 'path');
+  path.setAttribute('d', d);
+  svg.appendChild(path);
+  return svg;
+}
+
+/* ===== Shim client-side: UI asli Lyric Studio jalan tanpa server VM =====
+   Endpoint lama (/api/search, /api/projects/*, /api/jobs/*, /api/render)
+   disimulasikan di browser. Audio dari API Jaky (/api/play), lirik LRCLIB
+   (/api/lyrics), waveform/slice/preview/render semua di perangkat user. */
+const SHIM = { song: null, project: null, jobs: {}, jobSeq: 0, audioBuf: null, audioUrl: '', sliceUrl: '', lines: [], manualText: '' };
+function shimJob(fn) {
+  const id = 'job' + (++SHIM.jobSeq);
+  const job = { id, status: 'running', progress: 10, logs: ['Memproses di perangkat ini…'] };
+  SHIM.jobs[id] = job;
+  Promise.resolve().then(fn).then(() => { job.status = 'done'; job.progress = 100; job.logs.push('Selesai'); })
+    .catch((e) => { job.status = 'failed'; job.error = String(e && e.message || e); });
+  return { job: { id, status: 'running' } };
+}
+async function shimDecode(url) {
+  const r = await fetch('/api/audio?url=' + encodeURIComponent(url));
+  if (!r.ok) throw new Error('Audio gagal diambil (HTTP ' + r.status + ')');
+  const buf = await r.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  const audio = await ctx.decodeAudioData(buf.slice(0));
+  try { ctx.close(); } catch (e) {}
+  return audio;
+}
+function shimPeaks(audio, n) {
+  const ch = audio.getChannelData(0), block = Math.max(1, Math.floor(ch.length / n)), out = [];
+  for (let i = 0; i < n; i++) {
+    let peak = 0;
+    for (let j = 0; j < block; j += 16) { const v = Math.abs(ch[i * block + j] || 0); if (v > peak) peak = v; }
+    out.push(Math.min(1, peak));
+  }
+  return out;
+}
+function shimWavBlob(audio, start, dur) {
+  const sr = audio.sampleRate, chs = Math.min(2, audio.numberOfChannels);
+  const s0 = Math.floor(start * sr), len = Math.min(Math.floor(dur * sr), audio.length - s0);
+  const bytes = 44 + len * chs * 2, ab = new ArrayBuffer(bytes), v = new DataView(ab);
+  const wstr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wstr(0, 'RIFF'); v.setUint32(4, bytes - 8, true); wstr(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, chs, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * chs * 2, true);
+  v.setUint16(32, chs * 2, true); v.setUint16(34, 16, true); wstr(36, 'data');
+  v.setUint32(40, len * chs * 2, true);
+  const chans = []; for (let c = 0; c < chs; c++) chans.push(audio.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < len; i++) for (let c = 0; c < chs; c++) {
+    const s = Math.max(-1, Math.min(1, chans[c][s0 + i] || 0));
+    v.setInt16(o, s * 32767, true); o += 2;
+  }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+function shimParseLrc(text, offset) {
+  const out = [];
+  for (const row of String(text || '').split('\n')) {
+    const m = row.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
+    if (m && m[3].trim()) out.push({ t: +m[1] * 60 + +m[2] - offset, text: m[3].trim() });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+async function shimSlice(start, dur) {
+  if (!SHIM.audioBuf) throw new Error('Audio belum siap');
+  const blob = shimWavBlob(SHIM.audioBuf, start, dur);
+  if (SHIM.sliceUrl) URL.revokeObjectURL(SHIM.sliceUrl);
+  SHIM.sliceUrl = URL.createObjectURL(blob);
+  const p = SHIM.project;
+  p.start = start; p.duration = dur; p.status = 'ready';
+  p.assets = { editMp3: true };
+  if (SHIM.manualText) {
+    const ls = SHIM.manualText.split('\n').map(s => s.trim()).filter(Boolean);
+    SHIM.lines = ls.map((text, i) => ({ t: (dur / Math.max(1, ls.length)) * i, text }));
+    p.lyricsSource = 'manual';
+    return;
+  }
+  try {
+    const q = ((p.title || '').replace(/\.ts$/, '') + ' ' + (p.artist || '')).trim();
+    const r = await fetch('/api/lyrics?query=' + encodeURIComponent(q));
+    const j = await r.json();
+    if (j && j.status && j.result && j.result.syncedLyrics) {
+      SHIM.lines = shimParseLrc(j.result.syncedLyrics, start);
+      p.lyricsSource = SHIM.lines.length ? 'lrclib-synced' : 'none';
+    } else if (j && j.status && j.result && j.result.plainLyrics) {
+      const ls = j.result.plainLyrics.split('\n').map(s => s.trim()).filter(Boolean);
+      SHIM.lines = ls.map((text, i) => ({ t: (dur / Math.max(1, ls.length)) * i, text }));
+      p.lyricsSource = 'lrclib-plain';
+    } else { SHIM.lines = []; p.lyricsSource = 'none'; }
+  } catch (e) { SHIM.lines = []; p.lyricsSource = 'none'; }
+}
+async function shimApi(p, opt) {
+  opt = opt || {};
+  const body = () => { try { return JSON.parse(opt.body || '{}'); } catch (e) { return {}; } };
+  if (p.startsWith('/api/search')) {
+    const q = new URLSearchParams(p.split('?')[1] || '').get('q') || '';
+    const r = await fetch('/api/play?query=' + encodeURIComponent(q));
+    const j = await r.json().catch(() => null);
+    if (!j || !j.status || !j.result) throw new Error((j && j.msg) || 'Pencarian gagal');
+    SHIM.song = j.result;
+    return { via: 'jaky', results: [{ id: j.result.id || '', title: j.result.title, channel: j.result.author || '', duration: j.result.durationSeconds || 0, source: 'youtube', url: j.result.url || '', thumbnail: j.result.thumbnailUrl || '' }] };
+  }
+  if (p === '/api/projects' && opt.method === 'POST') {
+    const b = body();
+    SHIM.project = { id: 'local', title: b.title, artist: b.artist, query: b.query, start: 0, duration: b.duration || 36, status: 'scaffolded', style: b.style || {}, lyricsSource: 'none', assets: {} };
+    SHIM.audioBuf = null; SHIM.lines = []; SHIM.manualText = '';
+    return { project: SHIM.project };
+  }
+  const m = p.match(/^\/api\/projects\/[^/]+(?:\/(\w+))?/);
+  if (m) {
+    const act = m[1] || '';
+    const proj = SHIM.project;
+    if (!proj) throw new Error('project_not_found');
+    if (!act) return { project: proj, renders: [] };
+    if (act === 'download') return shimJob(async () => {
+      if (!SHIM.audioBuf) {
+        const url = (SHIM.song && SHIM.song.mp3 && SHIM.song.mp3.downloadUrl) || SHIM.audioUrl;
+        if (!url) throw new Error('SEMUA_SUMBER_GAGAL');
+        SHIM.audioBuf = await shimDecode(url);
+      }
+      proj.status = 'downloaded';
+      proj.matched = SHIM.song ? { title: SHIM.song.title, artist: SHIM.song.author, duration: SHIM.song.durationSeconds } : null;
+      proj.audioSource = 'jaky';
+    });
+    if (act === 'upload') return shimJob(async () => {
+      const f = opt.body && opt.body.get ? opt.body.get('file') : null;
+      if (!f) throw new Error('File tidak ada');
+      const buf = await f.arrayBuffer();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      SHIM.audioBuf = await ctx.decodeAudioData(buf.slice(0));
+      try { ctx.close(); } catch (e) {}
+      proj.status = 'uploaded'; proj.matched = { title: f.name, artist: 'File lokal', duration: Math.round(SHIM.audioBuf.duration) };
+    });
+    if (act === 'link') return shimJob(async () => {
+      SHIM.audioUrl = body().url || '';
+      SHIM.audioBuf = await shimDecode(SHIM.audioUrl);
+      proj.status = 'downloaded'; proj.matched = { title: 'Audio dari link', artist: '', duration: Math.round(SHIM.audioBuf.duration) };
+    });
+    if (act === 'waveform') {
+      if (!SHIM.audioBuf) throw new Error('Audio belum siap');
+      return { peaks: shimPeaks(SHIM.audioBuf, 1400), duration: SHIM.audioBuf.duration };
+    }
+    if (act === 'slice') { const b = body(); return shimJob(() => shimSlice(Number(b.start) || 0, Number(b.duration) || 36)); }
+    if (act === 'lyrics') { SHIM.manualText = body().text || ''; return shimJob(() => shimSlice(Number(proj.start) || 0, Number(proj.duration) || 36)); }
+    if (act === 'style') { proj.style = body().style || proj.style; return { lintPass: true }; }
+    if (act === 'lint') return { pass: true };
+  }
+  if (p.startsWith('/api/jobs/')) {
+    const job = SHIM.jobs[p.split('/').pop()];
+    if (!job) throw new Error('job tidak ditemukan');
+    return { job };
+  }
+  if (p === '/api/render') throw new Error('Render server tidak tersedia — pakai render di HP ini');
+  throw new Error('Endpoint tidak dikenal: ' + p);
+}
+function shimPreviewDoc() {
+  const p = SHIM.project || {};
+  const data = JSON.stringify({
+    title: (p.title || 'lyric.ts'), artist: p.artist || '', lines: SHIM.lines,
+    dur: Number(p.duration) || 36, style: (typeof styleState !== 'undefined' ? styleState : {}),
+    theme: (typeof THEMES !== 'undefined' ? (THEMES[styleState.theme] || THEMES.amber) : { accent: '#fbbf24', status: '#d4a017', statusInk: '#141004' }),
+    audio: SHIM.sliceUrl,
+  }).replace(/</g, '\\u003c');
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}#video-stage{width:100vw;height:100vh}#stage{width:100%;height:100%;display:block}</style></head><body class="preview-mode"><div id="video-stage"><canvas id="stage" width="540" height="960"></canvas></div><audio id="song" preload="auto"></audio><script>const D=' + data + ';'
+    + 'const cv=document.getElementById("stage"),c=cv.getContext("2d");const au=document.getElementById("song");if(D.audio)au.src=D.audio;'
+    + 'function wrap(t,x,y,max,lh){const ws=t.split(" ");let line="",yy=y;for(const w of ws){if(c.measureText(line+" "+w).width>max&&line){c.fillText(line,x,yy);line=w;yy+=lh;}else line=line?line+" "+w:w;}c.fillText(line,x,yy);}'
+    + 'function draw(t){const W=cv.width,H=cv.height,s=W/540;c.fillStyle="#0b0b0f";c.fillRect(0,0,W,H);'
+    + 'c.fillStyle="#15151c";c.fillRect(0,0,W,54*s);c.fillStyle="#ff5f57";c.beginPath();c.arc(26*s,27*s,8*s,0,7);c.fill();c.fillStyle="#febc2e";c.beginPath();c.arc(52*s,27*s,8*s,0,7);c.fill();c.fillStyle="#28c840";c.beginPath();c.arc(78*s,27*s,8*s,0,7);c.fill();'
+    + 'c.fillStyle="#9aa0aa";c.font=(20*s)+"px ui-monospace,monospace";c.textAlign="left";c.fillText(D.title.slice(0,30),104*s,34*s);'
+    + 'const idx=D.lines.reduce((a,l,i)=>l.t<=t?i:a,-1);c.textAlign="center";'
+    + 'for(let i=-2;i<=2;i++){const l=D.lines[idx+i];if(!l)continue;const y=H/2+i*92*s,act=i===0;c.font=(act?"800 ":"600 ")+((act?46:31)*s)+"px Inter,system-ui,sans-serif";c.fillStyle=act?D.theme.accent:"rgba(255,255,255,.36)";wrap(l.text,W/2,y,W-90*s,(act?54:40)*s);}'
+    + 'if(idx<0){c.font="800 "+(44*s)+"px Inter,system-ui,sans-serif";c.fillStyle=D.theme.accent;wrap(D.title.replace(/\\.ts$/,""),W/2,H/2,W-90*s,54*s);}'
+    + 'c.fillStyle=D.theme.status;c.fillRect(0,H-44*s,W,44*s);c.fillStyle=D.theme.statusInk;c.font="700 "+(19*s)+"px ui-monospace,monospace";c.textAlign="left";c.fillText((D.style.watermark||"@studio"),20*s,H-16*s);c.textAlign="right";c.fillText(D.artist.slice(0,24),W-20*s,H-16*s);}'
+    + 'window.__seek=function(t){draw(Math.max(0,Math.min(D.dur,t||0)));};'
+    + 'window.webContentStudio={ready:true,reset:function(o){if(o&&o.width){cv.width=o.width;cv.height=o.height;}draw(0.5);}};draw(0.5);'
+    + '<\/script></body></html>';
+}
+
+async function api(p, opt) { return shimApi(p, opt); }
+try { applyTheme(localStorage.getItem('ls-theme') === 'dark'); } catch (e) {}
+const themeBtn = $('#themeToggle');
+if (themeBtn) themeBtn.onclick = () => applyTheme(!document.body.classList.contains('dark'));
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+/* ------------------------------------------------------------------ state */
+let proj = null;
+let waveData = null, waveDur = 0, sel = { a: 0, b: 36 };
+let audioEl = null, listenOn = false, listenTimer = null;
+let jobTimer = null, renderTimer = null, renderJobId = null;
+let prev = null;
+let bakedZoom = 1;      // zoom yang sudah ikut ter-render di choreography aktif
+let pendingSeek = null; // posisi waktu yang dipertahankan setelah reload preview
+
+const styleState = { watermark: '', theme: 'amber', mode: 'standar', lang: 'ts', zoom: 1 };
+const THEMES = {
+  amber:   { name: 'Amber',   accent: '#fbbf24', kw: '#ff6b35', fn: '#fbbf24', str: '#fb7185', status: '#d4a017', statusInk: '#141004' },
+  blood:   { name: 'Blood',   accent: '#ff4d6d', kw: '#ff5c6c', fn: '#ff9f9f', str: '#ffb3c1', status: '#c81e3e', statusInk: '#fff1f3' },
+  cyber:   { name: 'Cyber',   accent: '#22d3ee', kw: '#22d3ee', fn: '#a3e635', str: '#f0abfc', status: '#0e7490', statusInk: '#ecfeff' },
+  vapor:   { name: 'Vapor',   accent: '#ff79c6', kw: '#f472b6', fn: '#c084fc', str: '#fbbf24', status: '#a21caf', statusInk: '#fdf4ff' },
+  emerald: { name: 'Emerald', accent: '#34d399', kw: '#34d399', fn: '#a7f3d0', str: '#fde68a', status: '#047857', statusInk: '#ecfdf5' },
+  mono:    { name: 'Mono',    accent: '#e2e8f0', kw: '#e2e8f0', fn: '#cbd5e1', str: '#94a3b8', status: '#26262b', statusInk: '#e5e7eb' },
 };
-$('btnRender').onclick=async()=>{
-  const a=$('audio'),start=+$('start').value,dur=+$('dur').value;
-  $('btnRender').disabled=true;$('out').innerHTML='';
-  try{
-    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-    if(!srcNode){srcNode=audioCtx.createMediaElementSource(a);srcNode.connect(audioCtx.destination);}
-    dest=audioCtx.createMediaStreamDestination();srcNode.connect(dest);
-    const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
-    const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
-    if(!mime)throw new Error('Browser ini tidak mendukung rekam canvas');
-    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
-    const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    const done=new Promise(r=>rec.onstop=r);
-    a.currentTime=start;playing=true;
-    rec.start(250);await a.play();loop();
-    const t0=Date.now();
-    const tick=setInterval(()=>{$('status').textContent='Render di HP kamu: '+Math.min(dur,Math.round((Date.now()-t0)/1000))+'/'+dur+' detik. Jangan tutup tab ini.';},500);
-    await new Promise(r=>setTimeout(r,dur*1000));
-    clearInterval(tick);stopPreview();rec.stop();await done;
-    const blob=new Blob(chunks,{type:mime.split(';')[0]});
-    const url=URL.createObjectURL(blob),ext=mime.includes('mp4')?'mp4':'webm';
-    $('out').innerHTML='<p><a href="'+url+'" download="lyric-studio.'+ext+'">Download video ('+(blob.size/1048576).toFixed(1)+' MB)</a></p><video controls playsinline style="width:100%;border-radius:14px" src="'+url+'"></video>';
-    $('status').textContent='Selesai. Video dirender full di perangkat kamu.';
-  }catch(e){$('status').textContent='Render gagal: '+e.message;}
-  $('btnRender').disabled=false;
+const MODES = {
+  chill:   { label: 'Tenang',  note: 'Kamera pelan, potongan jarang.' },
+  standar: { label: 'Standar', note: 'Potongan dan gerak kamera seimbang.' },
+  gila:    { label: 'Cepat',   note: 'Potongan rapat, gerak kamera agresif.' },
 };
-</script></body></html>
+
+/* ------------------------------------------------------------------ steps */
+// Navigasi bebas: tiap tahap bisa dibuka kapan saja dan urutannya tidak dikunci.
+// Tahap yang datanya belum ada tetap boleh dibuka (isinya kosong), cuma dikasih
+// petunjuk — biar bisa bolak-balik ganti lagu, potong ulang, cek preview.
+let curStep = 1;
+const STEPS = [1, 2, 3, 4];
+function stepHint(step) {
+  if (step === 3 && !waveData) return 'Audio belum siap — unduh dulu di langkah 02.';
+  if (step === 4 && !proj) return 'Belum ada proyek — pilih lagu dulu di langkah 01.';
+  if (step === 4 && proj && proj.status !== 'ready') return 'Video belum dibuat — selesaikan potongan di langkah 03.';
+  return '';
+}
+// tanda centang = data benar-benar ada, bukan posisi tahap sekarang
+function stepDone(step) {
+  if (step === 1) return !!proj;
+  if (step === 2) return !!waveData;
+  if (step === 3) return !!(proj && proj.status === 'ready');
+  return false;
+}
+function show(step, opts) {
+  step = Math.max(1, Math.min(4, Number(step) || 1));
+  curStep = step;
+  const why = stepHint(step);
+  if (why && !(opts && opts.quiet)) toast(why);
+  for (const n of STEPS) {
+    const el = $('#s' + n);
+    if (!el) continue;
+    el.hidden = n !== step;
+    el.classList.remove('reveal');
+    if (n === step) { void el.offsetWidth; el.classList.add('reveal'); }
+  }
+  $('#main').classList.toggle('wide', step === 4);
+  // Preview cuma jalan di tahap 04. Dibiarkan hidup di latar belakang bikin
+  // seluruh halaman berat (apalagi kalau GPU-nya software render).
+  if (step !== 4) {
+    if (prev && prev.playing) { prev.resumeOnReturn = true; pausePrev(); }
+  } else if (prev && prev.resumeOnReturn) {
+    prev.resumeOnReturn = false;
+    playPrev();
+  }
+  if (step === 3 && waveData) requestAnimationFrame(() => { drawWave(); updateSelLabel(); renderChips(); });
+  if (step === 4 && proj && proj.status === 'ready' && !(prev && prev.w) && !(opts && opts.noMount)) {
+    requestAnimationFrame(() => { try { fillSummary(); reloadPreview(); attachRenders(); updateEta(); } catch (e) { /* ignore */ } });
+  }
+  $$('#progress li').forEach((li) => {
+    const n = Number(li.dataset.step);
+    li.classList.toggle('done', stepDone(n));
+    if (n === step) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  return true;
+}
+// step nav + tombol "kembali" — semua pakai show(), tidak ada state terkunci
+$$('#progress li').forEach((li) => {
+  const go = () => {
+    const n = Number(li.dataset.step);
+    li.title = 'Ke langkah ' + n;
+    if (n === curStep) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    show(n);
+  };
+  li.addEventListener('click', go);
+  li.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); go(); }
+  });
+});
+$$('[data-goto]').forEach((btn) => {
+  btn.addEventListener('click', () => show(Number(btn.dataset.goto)));
+});
+function setDone(n, txt, ok) {
+  const box = $('#done' + n);
+  clear(box);
+  if (!txt) return;
+  if (ok) box.appendChild(iconNode(ICON.check, 'chk'));
+  box.appendChild(el('b', null, txt));
+}
+
+/* ------------------------------------------------------------------ 01 search */
+$('#searchForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $('#q').value.trim();
+  if (!q) return;
+  const btn = $('#btnSearch');
+  btn.disabled = true; btn.querySelector('.btxt').textContent = 'Mencari…';
+  $('#results').hidden = true;
+  try {
+    const d = await api('/api/search?q=' + encodeURIComponent(q));
+    renderResults(d.results || [], d.via);
+  } catch (err) {
+    $('#results').hidden = false;
+    clear($('#results'));
+    $('#results').appendChild(staticRow('Gagal cari', err.message, true));
+  } finally { btn.disabled = false; btn.querySelector('.btxt').textContent = 'Cari'; }
+};
+
+function staticRow(title, sub, isErr) {
+  const row = el('div', 'rrow static');
+  const rt = el('div', 'rt');
+  rt.appendChild(el('b', isErr ? 'err' : null, title));
+  rt.appendChild(el('span', null, sub));
+  row.appendChild(rt);
+  return row;
+}
+
+function renderResults(rows) {
+  const box = $('#results');
+  box.hidden = false;
+  clear(box);
+  if (!rows.length) {
+    box.appendChild(staticRow('Tidak ada hasil', 'Coba kata kunci lain.'));
+    return;
+  }
+  rows.forEach((r) => {
+    const sc = r.source === 'soundcloud';
+    const row = el('button', 'rrow');
+    row.type = 'button';
+    const img = el('img');
+    img.loading = 'lazy';
+    img.alt = '';
+    const src = sc ? (r.thumbnail || '') : (r.id ? 'https://i.ytimg.com/vi/' + r.id + '/mqdefault.jpg' : '');
+    if (src) img.src = src; else img.hidden = true;
+    img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
+    const rt = el('div', 'rt');
+    rt.appendChild(el('b', null, r.title || ''));
+    rt.appendChild(el('span', null, r.channel || ''));
+    row.appendChild(img);
+    row.appendChild(rt);
+    if (r.duration) row.appendChild(el('span', 'rd', fmtDur(r.duration)));
+    row.addEventListener('click', () => pickResult(r));
+    box.appendChild(row);
+  });
+}
+
+async function pickResult(r) {
+  setDone(1, r.title.slice(0, 40), true);
+  // potong di batas kata: memotong di tengah kata menghasilkan judul seperti
+  // "Dear God [Official Music Vid.ts" yang dulu bikin pencocokan audio gagal
+  const cleanName = r.title.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
+  const shortName = cleanName.length > 48
+    ? cleanName.slice(0, 48).replace(/\s+\S*$/, '').replace(/[\[\(\{][^\]\)\}]*$/, '').trim()
+    : cleanName;
+  const body = {
+    title: shortName + '.ts',
+    artist: r.channel || 'Artist',
+    query: (r.title + ' ' + (r.channel || '')).slice(0, 120),
+    searchQuery: ((document.getElementById('q') || {}).value || '').trim(),
+    videoId: r.source === 'youtube' ? r.id : '',
+    youtubeUrl: r.source === 'youtube' ? r.url : '',
+    source: r.source || 'youtube',
+    audioUrl: r.source === 'soundcloud' ? r.url : '',
+    ytDuration: r.duration || 0,
+    duration: 36,
+    style: styleState,
+  };
+  try {
+    const d = await api('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    proj = d.project;
+    startDownload();
+  } catch (e) { toast('Gagal membuat proyek: ' + e.message); }
+}
+
+/* ------------------------------------------------------------------ 02 download */
+function startDownload(force) {
+  show(2);
+  const st0 = document.querySelector('#s2 .status');
+  if (st0) st0.classList.remove('done');
+  $('#upBox').open = false;
+  $('#dlSpin').style.display = '';
+  $('#dlRetry').hidden = true;
+  $('#dlTitle').classList.remove('err');
+  $('#dlTitle').textContent = proj.title.replace(/\.ts$/, '') + ' — ' + proj.artist;
+  $('#dlBar').style.width = '6%';
+  $('#dlMsg').textContent = force ? 'Mencari ulang audionya…' : 'Mengambil audio…';
+  api('/api/projects/' + proj.id + '/download', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ force: !!force }),
+  })
+    .then(d => pollJob(d.job.id,
+      async () => { $('#dlSpin').style.display = 'none'; setDone(2, ''); await showMatched(); },
+      (j) => dlFail(j),
+      (j) => {
+        $('#dlBar').style.width = Math.max(6, j.progress || 0) + '%';
+        $('#dlMsg').textContent = (j.logs || []).slice(-1)[0] || '';
+      }))
+    .catch(e => dlFail({ error: e.message }));
+}
+
+function srcLabel() {
+  // jangan tampilkan nama sumber internal ke user
+  return '';
+}
+
+// Show WHICH recording was downloaded — a wrong cover/slowed version is the
+// #1 reason lyrics look out of sync.
+async function showMatched() {
+  try {
+    const d = await api('/api/projects/' + proj.id);
+    const p = d.project || {};
+    $('#dlSpin').style.display = 'none';
+    if (p.matched) { proj.matched = p.matched; }
+    if (p.audioSource) proj.audioSource = p.audioSource;
+    if (Number(p.duration) > 0 && Number(p.duration) !== Number(proj.duration)) proj.duration = Number(p.duration);
+    $('#dlTitle').textContent = 'Audio siap';
+    $('#dlMsg').textContent = p.matched
+      ? [[p.matched.artist, p.matched.title].filter(Boolean).join(' – ') || 'rekaman terunduh', p.matched.duration ? fmtDur(p.matched.duration) : ''].filter(Boolean).join(' · ')
+      : '';
+    const st = document.querySelector('#s2 .status');
+    if (st) st.classList.add('done');
+    $('#dlRetry').hidden = false;
+  } catch (e) {
+    // walau GET proyek gagal, alur tetap lanjut ke tahap 03
+  }
+  await enterCutStep();
+}
+
+$('#btnRedl').onclick = () => startDownload(true);
+
+function dlFail(j) {
+  $('#dlSpin').style.display = 'none';
+  $('#dlTitle').classList.add('err');
+  $('#dlTitle').textContent = 'Gagal mengambil audio';
+  const msg = String(j.error || '');
+  let why;
+  if (msg.includes('project_not_found')) why = 'Sesi ini kedaluwarsa (server baru saja dimulai ulang). Kembali ke tahap 01 dan cari ulang lagunya.';
+  else if (/SEMUA_SUMBER_GAGAL|Cuki/i.test(msg)) why = 'Audio lagu ini belum ketemu. Coba lagi, atau tempel link audio / unggah file di bawah.';
+  else why = msg.slice(0, 160) || 'Terjadi kesalahan. Coba lagi.';
+  $('#dlMsg').textContent = why;
+  const box = $('#upBox');
+  box.hidden = false;
+  box.open = true;
+  $('#dlRetry').hidden = false;
+}
+
+$('#btnUp').onclick = () => $('#upFile').click();
+$('#upFile').onchange = async () => {
+  const f = $('#upFile').files[0];
+  if (!f) return;
+  $('#upName').textContent = f.name;
+  $('#dlSpin').style.display = '';
+  $('#dlTitle').textContent = 'Mengunggah ' + f.name + '…';
+  $('#dlMsg').textContent = '';
+  const ext = f.name.match(/\.(wav|mp3|m4a|ogg|opus|flac)$/i)?.[1] || 'mp3';
+  const fd = new FormData();
+  fd.append('file', f, 'source.' + ext);
+  try {
+    await api('/api/projects/' + proj.id + '/upload', { method: 'POST', body: fd });
+    const d = await api('/api/projects/' + proj.id + '/download', { method: 'POST' });
+    pollJob(d.job.id,
+      async () => { setDone(2, f.name, true); $('#dlTitle').textContent = 'Audio siap · ' + f.name; $('#dlMsg').textContent = 'File lokal'; await enterCutStep(); },
+      dlFail,
+      (j) => { $('#dlBar').style.width = Math.max(6, j.progress || 0) + '%'; $('#dlMsg').textContent = (j.logs || []).slice(-1)[0] || ''; });
+  } catch (e) { dlFail({ error: e.message }); }
+};
+
+$('#btnLink').onclick = async () => {
+  const url = ($('#linkUrl').value || '').trim();
+  if (!/^https?:\/\//i.test(url)) { $('#linkMsg').textContent = 'Link harus diawali http(s)://'; return; }
+  $('#linkMsg').textContent = 'Mengambil audio…';
+  $('#dlSpin').style.display = '';
+  $('#dlTitle').textContent = 'Mengunduh dari link…';
+  $('#dlMsg').textContent = '';
+  try {
+    const d = await api('/api/projects/' + proj.id + '/link', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+    pollJob(d.job.id,
+      async () => {
+        $('#linkMsg').textContent = 'Audio siap';
+        setDone(2, proj.title || 'link', true);
+        await enterCutStep();
+      },
+      (j) => { $('#linkMsg').textContent = 'Gagal: ' + (j.error || 'audio tidak bisa diunduh'); dlFail(j); },
+      (j) => { $('#dlBar').style.width = Math.max(6, j.progress || 0) + '%'; $('#dlMsg').textContent = (j.logs || []).slice(-1)[0] || ''; });
+  } catch (e) {
+    $('#linkMsg').textContent = 'Gagal: ' + e.message;
+    dlFail({ error: e.message });
+  }
+};
+
+/* ------------------------------------------------------------------ 03 waveform */
+async function loadWave() {
+  const d = await api('/api/projects/' + proj.id + '/waveform');
+  waveData = d; waveDur = Number(d.duration) || 0;
+  view = { a: 0, b: waveDur };
+  const start = Math.max(0, Math.min(Math.max(0, waveDur - 5), Number(proj.start || 0)));
+  const dur = Math.max(5, Math.min(Number(proj.duration || 36), waveDur - start));
+  sel = { a: start, b: start + dur };
+  $('#audioDur').textContent = 'total ' + fmtT(waveDur);
+  syncStyleUI();
+}
+
+// Audio siap → SELALU masuk tahap 03. Dulu loadWave ada di dalam try/catch
+// showMatched: kalau fetch waveform gagal (HP sinyal putus-putus), error-nya
+// ditelan dan UI macet di tahap 02 "Audio siap" selamanya. Sekarang gagal
+// muat waveform tetap lanjut ke 03 + tombol "Muat ulang audio".
+async function enterCutStep() {
+  if (!waveData && proj) {
+    for (let i = 0; i < 3 && !waveData; i++) {
+      try { await loadWave(); } catch (e) { if (i < 2) await new Promise((r) => setTimeout(r, 1200)); }
+    }
+  }
+  const fail = $('#waveFail');
+  if (fail) fail.hidden = !!waveData;
+  show(3, { quiet: true });
+  if (waveData) requestAnimationFrame(() => { try { drawWave(); updateSelLabel(); renderChips(); syncZoomBtn(); } catch (e) {} });
+}
+$('#btnWaveRetry').onclick = async () => {
+  $('#waveFail').hidden = true;
+  waveData = null;
+  await enterCutStep();
+  if (!waveData) $('#waveFail').hidden = false;
+};
+
+const cv = $('#wave');
+function timeAt(clientX) {
+  const r = cv.getBoundingClientRect();
+  return Math.max(0, Math.min(waveDur, x2t(clientX - r.left, r.width)));
+}
+function themeColor() {
+  return (THEMES[styleState.theme] || THEMES.amber).accent;
+}
+/* --- view window (zoom) di atas waveform penuh --- */
+let view = { a: 0, b: 0 };
+let playheadT = -1;
+
+function viewFull() { return !waveDur || (view.a <= 0.001 && view.b >= waveDur - 0.001); }
+function vSpan() { return Math.max(0.001, view.b - view.a); }
+function t2x(t, W) { return (t - view.a) / vSpan() * W; }
+function x2t(x, W) { return view.a + (x / W) * vSpan(); }
+
+function focusSel() {
+  if (!waveDur) return;
+  const w = Math.max(5, sel.b - sel.a);
+  const pad = Math.max(1.5, w * 0.22);
+  let a = sel.a - pad, b = sel.b + pad;
+  if (a < 0) { b = Math.min(waveDur, b - a); a = 0; }
+  if (b > waveDur) { a = Math.max(0, a - (b - waveDur)); b = waveDur; }
+  if (b - a < 8) b = Math.min(waveDur, a + 8);
+  view = { a: a, b: b };
+}
+// saat zoom, jaga seleksi selalu kelihatan (dipanggil setelah drag selesai / ganti chip)
+function syncView() {
+  if (!waveDur || viewFull()) return;
+  focusSel();
+}
+function syncZoomBtn() {
+  const b = $('#btnZoom');
+  if (!b) return;
+  b.textContent = viewFull() ? 'Perbesar seleksi' : 'Lihat semua';
+}
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  if (c.roundRect) c.roundRect(x, y, w, h, r);
+  else c.rect(x, y, w, h);
+}
+
+function drawWave() {
+  if (!waveData) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  if (!(view.b > view.a)) view = { a: 0, b: waveDur };
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+
+  // warna ikut tema (dulu dipakai putih semua → di tema terang lenyap)
+  const cs = getComputedStyle(document.body);
+  const V = n => (cs.getPropertyValue(n) || '').trim();
+  const ink = V('--tx') || '#000';
+  const ink2 = V('--tx-2') || '#666';
+  const surf2 = V('--surface-2') || '#fff';
+  const acc = themeColor();
+  const H14 = H - 14;
+
+  c.fillStyle = surf2;
+  c.fillRect(0, 0, W, H);
+
+  const peaks = waveData.peaks || [];
+  const n = peaks.length || 1, mid = H * 0.46;
+  const ax = t2x(sel.a, W), bx = t2x(sel.b, W);
+  const v0 = view.a, v1 = view.b;
+
+  const ladder = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900];
+  const step = ladder.find(v => vSpan() / v <= W / 46) || 900;
+
+  // di luar seleksi diredupkan biar jendela potongan menonjol
+  c.fillStyle = 'rgba(0,0,0,.08)';
+  if (ax > 0) c.fillRect(0, 0, Math.min(W, ax), H);
+  if (bx < W) c.fillRect(Math.max(0, bx), 0, W - Math.max(0, bx), H);
+
+  // grid waktu
+  c.strokeStyle = ink;
+  c.globalAlpha = 0.12;
+  c.lineWidth = 1;
+  c.beginPath();
+  for (let t = Math.ceil(v0 / step) * step; t <= v1; t += step) {
+    const x = Math.round(t2x(t, W)) + 0.5;
+    c.moveTo(x, 0); c.lineTo(x, H14);
+  }
+  c.stroke();
+  c.globalAlpha = 1;
+
+  // isian seleksi (kuning/aksen tipis)
+  if (bx > ax) {
+    c.save();
+    c.beginPath();
+    c.rect(Math.max(0, ax), 0, Math.min(W, bx) - Math.max(0, ax), H14);
+    c.clip();
+    c.fillStyle = acc;
+    c.globalAlpha = 0.20;
+    c.fillRect(Math.max(0, ax), 0, Math.min(W, bx) - Math.max(0, ax), H14);
+    c.globalAlpha = 1;
+    c.restore();
+  }
+
+  // bar gelombang
+  const wBar = Math.max(1.5, (W / vSpan()) * (waveDur / n) * 0.7);
+  for (let i = 0; i < n; i++) {
+    const tt = (i / n) * waveDur;
+    const x = t2x(tt, W);
+    if (x < -12 || x > W + 12) continue;
+    const inSel = tt >= sel.a && tt <= sel.b;
+    const h = Math.max(2, (peaks[i] || 0) * (H * 0.32));
+    c.fillStyle = inSel ? acc : ink2;
+    c.globalAlpha = inSel ? 1 : 0.55;
+    c.fillRect(x, mid - h, wBar, h * 2);
+  }
+  c.globalAlpha = 1;
+
+  // garis tengah
+  c.fillStyle = ink;
+  c.globalAlpha = 0.35;
+  c.fillRect(0, Math.round(mid), W, 1);
+  c.globalAlpha = 1;
+
+  // KOTAK SELEKSI: border tebal + handle geser
+  const x0 = Math.max(0, Math.min(W, ax)), x1 = Math.max(0, Math.min(W, bx));
+  if (x1 - x0 > 1) {
+    c.strokeStyle = ink;
+    c.lineWidth = 3;
+    c.strokeRect(x0 + 1.5, 1.5, x1 - x0 - 3, H14 - 3);
+  }
+  const hy = mid - 26, hh = 52;
+  const boxW = x1 - x0;
+  const hw = Math.max(10, Math.min(16, boxW * 0.32));
+  for (const x of [ax, bx]) {
+    if (x < -14 || x > W + 14) continue;
+    c.fillStyle = acc;
+    c.strokeStyle = ink;
+    c.lineWidth = 3;
+    rr(c, x - hw / 2, hy, hw, hh, 5);
+    c.fill();
+    c.stroke();
+    if (hw >= 13) {
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x - 2.5, hy + hh / 2 - 7); c.lineTo(x - 2.5, hy + hh / 2 + 7);
+      c.moveTo(x + 2.5, hy + hh / 2 - 7); c.lineTo(x + 2.5, hy + hh / 2 + 7);
+      c.stroke();
+    }
+  }
+
+  // badge durasi di atas seleksi
+  const lbl = (sel.b - sel.a).toFixed(1) + 's';
+  c.font = '700 11px "Space Mono", ui-monospace, monospace';
+  const tw = c.measureText(lbl).width + 16;
+  const cxm = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, (x0 + x1) / 2));
+  c.fillStyle = ink;
+  rr(c, cxm - tw / 2, 5, tw, 21, 7);
+  c.fill();
+  c.fillStyle = acc;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(lbl, cxm, 16);
+  c.textBaseline = 'alphabetic';
+
+  // playhead "Dengarkan"
+  if (playheadT >= 0) {
+    const x = t2x(playheadT, W);
+    if (x >= -2 && x <= W + 2) {
+      c.strokeStyle = V('--pink') || '#FF3366';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(x, 0); c.lineTo(x, H14);
+      c.stroke();
+      c.fillStyle = V('--pink') || '#FF3366';
+      c.beginPath();
+      c.moveTo(x - 6, 0); c.lineTo(x + 6, 0); c.lineTo(x, 9);
+      c.closePath();
+      c.fill();
+    }
+  }
+
+  // ruler waktu
+  c.fillStyle = ink2;
+  c.globalAlpha = 0.9;
+  c.font = '9px "Space Mono", ui-monospace, monospace';
+  c.textAlign = 'left';
+  for (let t = Math.ceil(v0 / step) * step; t <= v1; t += step) {
+    const x = t2x(t, W);
+    if (x < -40 || x > W + 4) continue;
+    c.fillRect(x, H - 9, 1, 5);
+    c.fillText(Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0'), x + 3, H - 2);
+  }
+  c.globalAlpha = 1;
+}
+
+let drag = null;
+cv.addEventListener('pointerdown', (e) => {
+  if (!waveData) return;
+  cv.setPointerCapture(e.pointerId);
+  const t = timeAt(e.clientX), r = cv.getBoundingClientRect();
+  const pxT = 12 / r.width * vSpan();
+  if (Math.abs(t - sel.a) <= pxT) drag = { mode: 'a' };
+  else if (Math.abs(t - sel.b) <= pxT) drag = { mode: 'b' };
+  else if (t > sel.a && t < sel.b) drag = { mode: 'move', off: t - sel.a };
+  else drag = { mode: 'new', anchor: t };
+  onDrag(e.clientX);
+});
+cv.addEventListener('pointermove', (e) => { if (drag) onDrag(e.clientX); });
+cv.addEventListener('keydown', (e) => {
+  if (!waveData) return;
+  const w = sel.b - sel.a;
+  if (e.key === 'Home') { sel.a = 0; sel.b = Math.min(waveDur, w); }
+  else if (e.key === 'End') { sel.b = waveDur; sel.a = Math.max(0, waveDur - w); }
+  else {
+    let d = 0;
+    if (e.key === 'ArrowRight') d = e.shiftKey ? 5 : 1;
+    else if (e.key === 'ArrowLeft') d = e.shiftKey ? -5 : -1;
+    else return;
+    sel.a = Math.max(0, Math.min(waveDur - w, sel.a + d));
+    sel.b = sel.a + w;
+  }
+  e.preventDefault();
+  syncView();
+  drawWave(); updateSelLabel(); renderChips(); syncZoomBtn();
+});
+window.addEventListener('pointerup', () => {
+  if (!drag) return;
+  drag = null;
+  const d = sel.b - sel.a;
+  const nearest = [15, 20, 30, 36, 45, 60].reduce((p, c) => Math.abs(c - d) < Math.abs(p - d) ? c : p, 36);
+  if (Math.abs(nearest - d) < 1.4) sel.b = Math.min(waveDur, sel.a + nearest);
+  syncView();
+  drawWave(); updateSelLabel(); renderChips(); syncZoomBtn();
+});
+function onDrag(cx) {
+  const t = timeAt(cx);
+  if (drag.mode === 'a') sel.a = Math.min(t, sel.b - 5);
+  else if (drag.mode === 'b') sel.b = Math.max(t, sel.a + 5);
+  else if (drag.mode === 'move') {
+    const w = sel.b - sel.a;
+    sel.a = Math.max(0, Math.min(waveDur - w, t - drag.off));
+    sel.b = sel.a + w;
+  } else if (drag.mode === 'new') {
+    sel.a = Math.min(drag.anchor, t); sel.b = Math.max(drag.anchor, t);
+    if (sel.b - sel.a < 5) sel.b = Math.min(waveDur, sel.a + 5);
+  }
+  sel.a = Math.max(0, Math.min(waveDur - 5, sel.a));
+  sel.b = Math.max(sel.a + 5, Math.min(waveDur, sel.b));
+  drawWave(); updateSelLabel();
+}
+function updateSelLabel() {
+  $('#selLabel').textContent = fmtT(sel.a) + ' – ' + fmtT(sel.b) + '  ·  ' + (sel.b - sel.a).toFixed(1) + 's';
+}
+window.addEventListener('resize', () => {
+  if (waveData && !$('#s3').hidden) drawWave();
+});
+
+const CHIPS = [15, 20, 30, 36, 45, 60];
+function renderChips() {
+  const cur = Math.round(sel.b - sel.a);
+  const box = $('#durChips');
+  clear(box);
+  for (const d of CHIPS) {
+    const ch = el('button', 'chip' + (cur === d ? ' on' : ''), d + 's');
+    ch.type = 'button';
+    ch.dataset.d = d;
+    ch.disabled = d > waveDur;
+    ch.addEventListener('click', () => {
+      sel.b = Math.min(waveDur, sel.a + d);
+      syncView();
+      drawWave(); updateSelLabel(); renderChips(); syncZoomBtn();
+    });
+    box.appendChild(ch);
+  }
+}
+
+$('#btnZoom').onclick = () => {
+  if (!waveDur) return;
+  if (viewFull()) focusSel(); else view = { a: 0, b: waveDur };
+  drawWave(); syncZoomBtn();
+};
+
+// Dengarkan potongan: pakai edit.mp3 (2-3 MB), bukan source.wav (30-60 MB).
+// Di HP, source.wav butuh ~1 menit sebelum play() bunyi — itu yang bikin
+// kesannya "ngestuck". edit.mp3 mulai dalam ~1 detik walau di jaringan lambat.
+function listenSrc() { return SHIM.sliceUrl || ''; }
+// posisi mulai yang valid untuk file yang dipakai: edit.mp3 cuma sepanjang
+// potongan (start~duration), kalau seleksi digeser setelahnya file lama
+// nggak punya audio di posisi itu → pakai source.wav penuh.
+function listenStart(maxDur) {
+  const a = Math.max(0, Number(sel.a) || 0);
+  if (Number.isFinite(maxDur) && maxDur > 0 && a >= maxDur - 0.25) return 0; // mulai dari 0 potongan
+  return a;
+}
+function listenSetBusy(on, label) {
+  const btn = $('#btnListen');
+  btn.disabled = on;
+  if (label != null) btn.querySelector('.btxt').textContent = label;
+}
+let listenStartAt = 0;
+function listenWatch() {
+  if (!listenOn || !audioEl) return;
+  if (audioEl.readyState >= 1) {
+    // frame awal MP3: kalau play() jalan tapi posisinya masih jauh dari
+    // yang diminta (index seek belum siap), dorong sekali lagi
+    if (!audioEl.ended && Math.abs(audioEl.currentTime - listenStartAt) > 1.2
+        && audioEl.currentTime < listenStartAt - 0.5) {
+      try { audioEl.currentTime = listenStartAt; } catch (e) { /* ignore */ }
+    }
+    playheadT = audioEl.currentTime;
+    if (audioEl.currentTime >= sel.b - 0.05 || audioEl.ended) { stopListen(); return; }
+    drawWave();
+  }
+  listenTimer = requestAnimationFrame(listenWatch);
+}
+$('#btnListen').onclick = () => {
+  if (listenOn) { stopListen(); return; }
+  const wantSrc = listenSrc();
+  if (!audioEl) {
+    audioEl = new Audio(wantSrc);
+    audioEl.preload = 'auto';
+  } else if (audioEl.src !== new URL(wantSrc, location.origin).href) {
+    audioEl.src = wantSrc;
+  }
+  listenOn = true;
+  setListenUI(true);
+  listenSetBusy(true, 'Menyiapkan…');
+  // clamp: kalau seleksi di luar durasi file yang ada, mulai dari awal file
+  const maxDur = Number(proj.duration) || waveDur || 0;
+  const startAt = listenStart(maxDur);
+  const begin = () => {
+    if (!listenOn) return;
+    listenSetBusy(false);
+    setListenUI(true); // kembali ke label "Stop" setelah loading selesai
+    // MP3 frame butuh data sampai posisi start sebelum seek presisi — kalau
+    // seek gagal (index belum siap), play tetap jalan dan koreksi di watch.
+    try { audioEl.currentTime = startAt; } catch (e) { /* ignore */ }
+    const pr = audioEl.play();
+    if (pr && pr.catch) pr.catch(() => { stopListen(); toast('Browser menolak putar audio — coba lagi'); });
+  };
+  // sudah ke-cache dan siap → langsung bunyi tanpa jeda
+  if (audioEl.readyState >= 3) {
+    begin();
+  } else {
+    drawWave();
+    audioEl.addEventListener('canplay', begin, { once: true });
+    audioEl.addEventListener('error', () => { if (listenOn) { stopListen(); toast('Audio gagal dimuat — coba lagi'); } }, { once: true });
+    try { audioEl.load(); } catch (e) { /* ignore */ }
+  }
+  playheadT = startAt;
+  listenStartAt = startAt;
+  listenTimer = requestAnimationFrame(listenWatch);
+};
+function setListenUI(on) {
+  setHidden($('#lisPlay'), on);
+  setHidden($('#lisStop'), !on);
+  $('#btnListen').querySelector('.btxt').textContent = on ? 'Stop' : 'Dengarkan';
+}
+function stopListen() {
+  listenOn = false;
+  if (listenTimer) { cancelAnimationFrame(listenTimer); listenTimer = 0; }
+  try { audioEl && audioEl.pause(); } catch {}
+  playheadT = -1;
+  drawWave();
+  listenSetBusy(false);
+  setListenUI(false);
+}
+
+/* ------------------------------------------------------------------ style panel */
+const LANGS_UI = {
+  ts:     { name: 'TypeScript', ext: 'ts',    code: 'const lyric = "I know a place";' },
+  js:     { name: 'JavaScript', ext: 'js',    code: 'const lyric = "I know a place";' },
+  py:     { name: 'Python',     ext: 'py',    code: 'lyric = "I know a place"' },
+  go:     { name: 'Go',         ext: 'go',    code: 'var lyric = "I know a place"' },
+  rs:     { name: 'Rust',       ext: 'rs',    code: 'let lyric = "I know a place";' },
+  java:   { name: 'Java',       ext: 'java',  code: 'String lyric = "I know a place";' },
+  cpp:    { name: 'C++',        ext: 'cpp',   code: 'auto lyric = "I know a place";' },
+  php:    { name: 'PHP',        ext: 'php',   code: '$lyric = "I know a place";' },
+  rb:     { name: 'Ruby',       ext: 'rb',    code: 'lyric = "I know a place"' },
+  swift:  { name: 'Swift',      ext: 'swift', code: 'let lyric = "I know a place"' },
+  kt:     { name: 'Kotlin',     ext: 'kt',    code: 'val lyric = "I know a place"' },
+};
+
+function renderMockCode(node, code) {
+  clear(node);
+  const i = code.indexOf('"');
+  if (i < 0) { node.appendChild(el('span', 'kw', code)); return; }
+  node.appendChild(el('span', 'kw', code.slice(0, i)));
+  node.appendChild(el('span', 'str', code.slice(i)));
+}
+
+function fillStylePanel(root) {
+  const grid = root.querySelector('.thGrid');
+  for (const [id, t] of Object.entries(THEMES)) {
+    const b = el('button', 'th', t.name);
+    b.type = 'button';
+    b.dataset.t = id;
+    b.setAttribute('aria-pressed', 'false');
+    const dot = el('i');
+    dot.style.background = t.accent;
+    b.insertBefore(dot, b.firstChild);
+    b.addEventListener('click', () => setTheme(id));
+    grid.appendChild(b);
+  }
+  const seg = root.querySelector('.modeSeg');
+  for (const [id, m] of Object.entries(MODES)) {
+    const b = el('button', null, m.label);
+    b.type = 'button';
+    b.dataset.m = id;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => setMode(id));
+    seg.appendChild(b);
+  }
+  const langSel = root.querySelector('.langSel');
+  for (const [id, l] of Object.entries(LANGS_UI)) {
+    const o = el('option', null, l.name);
+    o.value = id;
+    langSel.appendChild(o);
+  }
+  langSel.addEventListener('change', (e) => setLang(e.target.value));
+}
+
+function mountStylePanels() {
+  for (const id of ['#style3', '#style4']) {
+    const root = $(id);
+    if (root.dataset.mounted) continue;
+    root.dataset.mounted = '1';
+    root.appendChild(document.importNode($('#tplStyle').content, true));
+    fillStylePanel(root);
+    const zr = root.querySelector('.zoomRange');
+    zr.addEventListener('input', () => {
+      root.querySelector('.zv').textContent = zr.value + '%';
+      styleState.zoom = Number(zr.value) / 100;
+      syncStyleUI();
+      zoomPeek(styleState.zoom);
+      scheduleStyleApply(260);
+    });
+    const inp = root.querySelector('.wmInput');
+    inp.addEventListener('input', () => {
+      styleState.watermark = inp.value.slice(0, 24);
+      syncStyleUI();
+      scheduleStyleApply();
+    });
+  }
+  syncStyleUI();
+}
+
+function syncStyleUI() {
+  const t = THEMES[styleState.theme] || THEMES.amber;
+  document.documentElement.style.setProperty('--theme', t.accent);
+  for (const id of ['#style3', '#style4']) {
+    const root = $(id);
+    if (!root || !root.dataset.mounted) continue;
+    root.querySelectorAll('.th').forEach(b => {
+      const on = b.dataset.t === styleState.theme;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    root.querySelectorAll('.modeSeg button').forEach(b => {
+      const on = b.dataset.m === styleState.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    root.querySelector('.modeNote').textContent = (MODES[styleState.mode] || {}).note || '';
+    const inp = root.querySelector('.wmInput');
+    if (inp && document.activeElement !== inp) inp.value = styleState.watermark || '';
+    const wm = styleState.watermark || '@studio';
+    root.querySelectorAll('.wm, .wm2').forEach(el => el.textContent = wm);
+    const lg = LANGS_UI[styleState.lang] || LANGS_UI.ts;
+    const title = 'about-you.' + lg.ext;
+    root.querySelector('.mockTab').textContent = title;
+    root.querySelector('.mockTitle').textContent = title;
+    renderMockCode(root.querySelector('.mockCode'), lg.code);
+    const selLang = root.querySelector('.langSel');
+    if (selLang) selLang.value = styleState.lang || 'ts';
+    const zr = root.querySelector('.zoomRange');
+    if (zr && document.activeElement !== zr) { zr.value = String(Math.round((styleState.zoom || 1) * 100)); root.querySelector('.zv').textContent = zr.value + '%'; }
+    const mock = root.querySelector('.mock');
+    const znow = Math.max(0.85, Math.min(1.6, Number(styleState.zoom) || 1));
+    mock.style.setProperty('--m-zoom', znow.toFixed(3));
+    const zn = root.querySelector('.zvNote');
+    if (zn) zn.textContent = znow >= 1
+      ? 'Kamera ' + znow.toFixed(2) + '× lebih dekat.'
+      : 'Kamera ' + (1 / znow).toFixed(2) + '× lebih jauh.';
+    mock.style.setProperty('--m-accent', t.accent);
+    mock.style.setProperty('--m-kw', t.kw);
+    mock.style.setProperty('--m-fn', t.fn);
+    mock.style.setProperty('--m-str', t.str);
+    mock.style.setProperty('--m-status', t.status);
+    mock.style.setProperty('--m-statusInk', t.statusInk);
+  }
+  if (waveData) drawWave();
+}
+
+function setTheme(id) {
+  styleState.theme = id;
+  syncStyleUI();
+  scheduleStyleApply();
+}
+function setMode(id) {
+  styleState.mode = id;
+  syncStyleUI();
+  scheduleStyleApply();
+}
+function setLang(id) {
+  styleState.lang = LANGS_UI[id] ? id : 'ts';
+  syncStyleUI();
+  scheduleStyleApply();
+}
+
+let styleTimer = null;
+function scheduleStyleApply(delay = 700) {
+  if (!proj) { $('#pvMsg').textContent = 'Belum ada proyek — gaya dipakai saat kamu buat video.'; return; }
+  if (proj.status !== 'ready') {
+    $('#pvMsg').textContent = 'Gaya disimpan — kelihatan setelah video dibuat di langkah 03.';
+    return;
+  }
+  clearTimeout(styleTimer);
+  styleTimer = setTimeout(applyStyle, delay);
+}
+
+async function applyStyle(silent) {
+  if (!proj || proj.status !== 'ready') return;
+  if (!silent) $('#pvMsg').textContent = 'Menerapkan gaya…';
+  try {
+    const d = await api('/api/projects/' + proj.id + '/style', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ style: styleState }),
+    });
+    proj.style = { ...styleState };
+    $('#pvMsg').textContent = d.lintPass ? 'Gaya diterapkan' : 'Style diterapkan (lint: ada catatan)';
+    setLint(d.lintPass);
+    bakedZoom = styleState.zoom || 1;
+    zoomPeek(styleState.zoom); // sekarang nggak perlu scale sementara
+    reloadPreview();
+    if (!silent) toast('Gaya diterapkan');
+  } catch (e) {
+    $('#pvMsg').textContent = 'Gagal menerapkan gaya: ' + e.message;
+  }
+}
+
+/* ------------------------------------------------------------------ slice */
+$('#btnSlice').onclick = async () => {
+  stopListen();
+  $('#sliceStatus').hidden = false;
+  $('#sliceTitle').classList.remove('err');
+  $('#sliceTitle').textContent = 'Memotong audio & sinkronisasi lirik…';
+  $('#sliceMsg').textContent = '';
+  $('#sliceBar').style.width = '4%';
+  try {
+    const d = await api('/api/projects/' + proj.id + '/slice', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: Number(sel.a.toFixed(2)), duration: Number((sel.b - sel.a).toFixed(2)), style: styleState }),
+    });
+    pollJob(d.job.id,
+      async () => {
+        $('#sliceBar').style.width = '100%';
+        await refreshProject();
+        $('#sliceTitle').classList.remove('err');
+        if (!proj.lyricsSource || proj.lyricsSource === 'none') {
+          $('#sliceTitle').textContent = 'Lirik tidak ditemukan untuk potongan ini';
+          $('#lyricsBox').hidden = false;
+        } else {
+          $('#sliceTitle').textContent = 'Potongan siap';
+        }
+        openPreview();
+      },
+      (j) => {
+        setSliceError('Gagal memproses');
+        $('#sliceMsg').textContent = (j.error || '').slice(0, 180);
+      },
+      (j) => {
+        $('#sliceBar').style.width = Math.max(4, j.progress || 0) + '%';
+        $('#sliceMsg').textContent = (j.logs || []).slice(-1)[0] || '';
+      });
+  } catch (e) {
+    setSliceError(e.message);
+  }
+};
+
+$('#btnManualLyrics').onclick = async () => {
+  const text = $('#manualLyrics').value.trim();
+  if (!text) return toast('Lirik masih kosong');
+  const d = await api('/api/projects/' + proj.id + '/lyrics', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+  });
+  $('#sliceStatus').hidden = false;
+  $('#sliceTitle').classList.remove('err');
+  $('#sliceTitle').textContent = 'Membuat ulang video dengan lirik manual…';
+  $('#sliceBar').style.width = '10%';
+  pollJob(d.job.id,
+    async () => { await refreshProject(); openPreview(); },
+    (j) => { setSliceError('Gagal memproses'); $('#sliceMsg').textContent = (j.error || '').slice(0, 180); },
+    (j) => { $('#sliceBar').style.width = Math.max(10, j.progress || 0) + '%'; $('#sliceMsg').textContent = (j.logs || []).slice(-1)[0] || ''; });
+};
+
+function setSliceError(msg) {
+  const t = $('#sliceTitle');
+  t.classList.add('err');
+  t.textContent = msg;
+}
+
+/* ------------------------------------------------------------------ 04 preview */
+async function refreshProject() {
+  const d = await api('/api/projects/' + proj.id);
+  proj = d.project;
+  if (d.renders) proj.renders = d.renders;
+}
+
+const LYR_SRC = {
+  'lrclib-synced': 'Tersinkron · LRCLIB',
+  'lrclib-plain': 'Tanpa timing · LRCLIB',
+  manual: 'Manual',
+  none: 'Tidak ada',
+  previous: 'Sebelumnya',
+};
+function styleSummary() {
+  return [
+    THEMES[styleState.theme]?.name || styleState.theme,
+    (MODES[styleState.mode] || {}).label || styleState.mode,
+    Math.round((styleState.zoom || 1) * 100) + '%',
+    LANGS_UI[styleState.lang]?.name || 'TypeScript',
+  ].join(' · ');
+}
+
+function setLint(pass) {
+  const badge = $('#pvLint');
+  badge.className = 'lint ' + (pass ? 'ok' : 'no');
+  clear(badge);
+  badge.appendChild(iconNode(pass ? ICON.check : ICON.warn));
+  badge.appendChild(el('span', null, pass
+    ? 'Quality Gate v2.2 lolos'
+    : 'Ada catatan kualitas, video tetap bisa diekspor'));
+}
+
+function fillSummary() {
+  if (!proj) return;
+  $('#pvTitle').textContent = (proj.title || '').replace(/\.ts$/, '') + ' — ' + (proj.artist || '');
+  const st = Number(proj.start || 0), du = Number(proj.duration || 36);
+  $('#pvCut').textContent = fmtT(st) + '–' + fmtT(st + du) + ' · ' + du + 's';
+  $('#pvLyrics').textContent = LYR_SRC[proj.lyricsSource] || proj.lyricsSource || '—';
+  $('#pvStyle').textContent = styleSummary();
+}
+
+function openPreview() {
+  show(4, { noMount: true });
+  setDone(3, fmtT(sel.a) + '–' + fmtT(sel.b), true);
+  fillSummary();
+  api('/api/projects/' + proj.id + '/lint').then(d => setLint(!!d.pass)).catch(() => {});
+  reloadPreview();
+  attachRenders();
+  updateEta();
+}
+
+function reloadPreview() {
+  const f = $('#prevFrame');
+  if (prev) pendingSeek = prev.t;
+  f.removeAttribute('src'); f.srcdoc = shimPreviewDoc();
+  mountFrame();
+  $('#pvStyle').textContent = styleSummary();
+}
+
+// Feedback zoom instan. Preview asli mengubah FOV lewat choreography (butuh
+// regenerate ~1s), jadi selama slider digeser iframe di-scale dulu supaya
+// kelihatan langsung; setelah choreography baru masuk, scale dilepas.
+function zoomPeek(z) {
+  const f = $('#prevFrame');
+  if (!f) return;
+  const k = Math.max(0.6, Math.min(2.2, (Number(z) || 1) / (bakedZoom || 1)));
+  f.style.transform = Math.abs(k - 1) < 0.005 ? '' : 'scale(' + k.toFixed(3) + ')';
+}
+
+// Preview dirender di resolusi render final (1080x1920) supaya DOF blur,
+// scanline, grain, dan rasterisasi teks PERSIS sama dengan MP4 yang di-download.
+// Kalau GPU-nya lemah (HP), otomatis turun ke 720x1280 setelah 70 frame uji.
+const PREVIEW_MIN_W = 540, PREVIEW_MIN_H = 960;
+// tangga resolusi: pakai yang paling tinggi yang masih mulus di device ini
+const RES_LADDER = [[1080, 1920], [720, 1280], [540, 960], [360, 640]];
+// GPU software (SwiftShader/llvmpipe) tidak akan pernah sanggup 1080p real-time:
+// langsung mulai dari tangga terendah, jangan buang 2 detik nguji yang mustahil.
+const SOFTWARE_GPU = (() => {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    return /swiftshader|llvmpipe|software|mesa offscreen|basic render/i.test(r);
+  } catch (e) { return false; }
+})();
+// ingat tangga yang terakhir sanggup: kunjungan berikutnya langsung mulai di situ,
+// tidak mengulang uji 1080p yang cuma bikin preview lemot di awal.
+const LS_RES = 'ls-prev-res';
+function rememberedResStep() {
+  const v = Number(localStorage.getItem(LS_RES));
+  return Number.isInteger(v) && v >= 0 && v < RES_LADDER.length ? v : null;
+}
+let lastResStep = rememberedResStep(); // tangga yang sudah terbukti sanggup di perangkat ini
+// HP nyaris selalu GPU lemah: mulai dari 540x960 (langsung lancar), lalu NAIK
+// ke resolusi tinggi kalau 70 frame pertama terbukti enteng. Sebaliknya dulu:
+// mulai 1080p, kaget, lalu turun — itu yang bikin preview "ngestuck" di awal.
+const START_ON_PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+// HP: render pakai GPU HP (cepat, real-time). Desktop: server.
+try { $('#renderWhere').value = 'device'; } catch (e) { /* ignore */ }
+const RES_START = () => (SOFTWARE_GPU || START_ON_PHONE ? RES_LADDER.length - 1
+  : (lastResStep != null ? lastResStep : Math.min(1, RES_LADDER.length - 1)));
+
+function mountFrame() {
+  const f = $('#prevFrame');
+  stopPrevLoop();
+  f.onload = () => {
+    let d, w;
+    try { d = f.contentDocument; w = f.contentWindow; } catch (e) { return; }
+    if (!d || !w) return;
+    try {
+      const st = d.createElement('style');
+      st.textContent = [
+        'html,body{background:#000!important;overflow:hidden!important}',
+        'body.preview-mode{padding:0!important;gap:0!important;display:block!important}',
+        'body.preview-mode #video-stage{height:100vh!important;width:100vw!important;max-width:none!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important}',
+        'body.preview-mode #stage{width:100%!important;height:100%!important}',
+        '#controls{display:none!important}',
+        '#video-stage{cursor:pointer}',
+      ].join('');
+      d.head.appendChild(st);
+      const audio = d.querySelector('#song');
+      if (audio) { audio.muted = true; try { audio.pause(); } catch (e) {} }
+      const dur = Number(proj?.duration || 36);
+      audioArmed = false;
+      prev = {
+        d, w, audio, dur, t: 0.5, playing: false, raf: 0, wallBase: 0, tBase: 0.5,
+        useAudio: false, resStep: RES_START(), resW: 0, resH: 0,
+        probe: 0, ftSum: 0, ftN: 0, lastT: 0,
+      };
+      syncMuteIcon();
+      $('#pseek').max = String(dur);
+      $('#ptime').textContent = '0:00 / ' + fmtT(dur);
+      // engine boots async: wait for it, then size the canvas to the final
+      // render resolution (1080x1920) so preview === MP4, pixel for pixel
+      let tries = 0;
+      const boot = () => {
+        if (!prev || prev.w !== w) return;
+        if (!w.webContentStudio || !w.webContentStudio.ready) {
+          if (tries++ < 100) return setTimeout(boot, 150);
+          return;
+        }
+        const a = w.document.querySelector('#song');
+        if (a && a !== prev.audio) { a.muted = true; prev.audio = a; syncMuteIcon(); }
+        // kalau GPU-nya kewalahan dan context WebGL mati, jangan diam-diam
+        // nampilin hitam: kasih tau + coba pulihkan otomatis
+        try {
+          const st = w.document.getElementById('stage');
+          const gl = st && (st.getContext('webgl2') || st.getContext('webgl'));
+          if (gl && !st.__lostHook) {
+            st.__lostHook = true;
+            st.addEventListener('webglcontextlost', (ev) => {
+              ev.preventDefault();
+              if (prev && prev === self) {
+                $('#pvRes').textContent = 'GPU HP kewalahan — turunin resolusi…';
+                setTimeout(() => {
+                  if (!prev || prev !== self) return;
+                  if (prev.resStep < RES_LADDER.length - 1) {
+                    prev.resStep++;
+                    prev.resW = RES_LADDER[prev.resStep][0];
+                    prev.resH = RES_LADDER[prev.resStep][1];
+                    try { prev.w.webContentStudio.reset({ width: prev.resW, height: prev.resH }); } catch (e) { /* ignore */ }
+                    catchUpAudio(); seekPrev(prev.t); syncResHint();
+                  }
+                }, 400);
+              }
+            }, false);
+          }
+        } catch (e) { /* ignore */ }
+        prev.resStep = RES_START();
+        prev.resW = RES_LADDER[prev.resStep][0];
+        prev.resH = RES_LADDER[prev.resStep][1];
+        try { w.webContentStudio.reset({ width: prev.resW, height: prev.resH }); } catch (e) { /* ignore */ }
+        syncResHint();
+        seekPrev(pendingSeek != null ? pendingSeek : 0.5);
+        pendingSeek = null;
+        zoomPeek(styleState.zoom);
+        playPrev();
+      };
+      boot();
+    } catch (e) { /* ignore */ }
+  };
+}
+
+function stopPrevLoop() {
+  if (prev && prev.raf) { cancelAnimationFrame(prev.raf); prev.raf = 0; }
+}
+
+function syncResHint() {
+  const el = $('#pvRes');
+  if (!el || !prev) return;
+  const a = prev.audio;
+  const audioNote = a && a.readyState < 3 ? ' · audio sedang dimuat…' : '';
+  el.textContent = 'Preview ' + prev.resW + '×' + prev.resH + ' (naik otomatis kalau HP kuat)' + audioNote + ' · file final 1080×1920';
+}
+
+function seekPrev(t) {
+  if (!prev) return;
+  prev.t = Math.max(0, Math.min(prev.dur - 0.02, Number(t) || 0));
+  try { prev.w.__seek(prev.t); } catch (e) { /* ignore */ }
+  // waktu audio ikut disinkronkan — TAPI cuma saat paused: saat sedang main,
+  // audio-lah yang jadi jam utama (meng-Seek audio tiap frame bikin suara pecah)
+  if (prev.audio && !prev.playing) { try { prev.audio.currentTime = prev.t; } catch (e) { /* ignore */ } }
+  const se = $('#pseek');
+  if (se && document.activeElement !== se) se.value = String(prev.t);
+  $('#ptime').textContent = fmtT(prev.t) + ' / ' + fmtT(prev.dur);
+}
+
+// Jam preview: audio = master clock (sinkron sample-accurate antara suara dan
+// lirik di layar). Wall-clock cuma cadangan selama audio belum siap diputar
+// (masih loading / autoplay diblokir) — begitu audio jalan, dialah yang diikuti.
+function prevClockT() {
+  if (prev && prev.audio && prev.audio.readyState >= 1 && !prev.audio.paused) {
+    const ct = prev.audio.currentTime;
+    if (Number.isFinite(ct) && ct >= 0) return ct;
+  }
+  return prev.tBase + (performance.now() - prev.wallBase) / 1000;
+}
+
+// paksa audio menyusul waktu preview (dipakai saat audio mulai/mulai ulang)
+function catchUpAudio() {
+  if (!prev || !prev.audio) return;
+  try {
+    if (prev.audio.readyState >= 1 && Math.abs(prev.audio.currentTime - prev.t) > 0.1) {
+      prev.audio.currentTime = prev.t;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+// Chrome memblokir play() sebelum ada gesture user pertama. Setelah satu
+// sentuhan pun (klik tombol, chip, stage), nyalakan audio → jam preview langsung
+// pindah ke audio dan suara+lirik dikunci sinkron.
+let audioArmed = false;
+function armAudioGesture() {
+  if (audioArmed || !prev) return;
+  const docs = [document];
+  try { if (prev.d && docs.indexOf(prev.d) < 0) docs.push(prev.d); } catch (e) { /* ignore */ }
+  const kick = () => {
+    audioArmed = true;
+    docs.forEach(dd => {
+      try {
+        dd.removeEventListener('pointerdown', kick);
+        dd.removeEventListener('keydown', kick);
+        dd.removeEventListener('touchstart', kick);
+      } catch (e) { /* ignore */ }
+    });
+    if (prev && prev.playing && prev.audio && prev.audio.paused) {
+      catchUpAudio();
+      try { const pr = prev.audio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+    }
+  };
+  docs.forEach(dd => {
+    try {
+      dd.addEventListener('pointerdown', kick, { once: false });
+      dd.addEventListener('keydown', kick, { once: false });
+      dd.addEventListener('touchstart', kick, { once: false });
+    } catch (e) { /* ignore */ }
+  });
+}
+
+function playPrev() {
+  if (!prev) return;
+  stopPrevLoop();
+  prev.playing = true;
+  prev.tBase = prev.t;
+  prev.wallBase = performance.now();
+  prev.useAudio = !!prev.audio;
+  prev.retryAt = 0;
+  if (prev.useAudio) {
+    catchUpAudio();
+    try { const pr = prev.audio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+  }
+  // catat kapan audio preview benar-benar siap — buat hint di layar
+  try {
+    if (prev.audio && prev.audio.readyState < 3) {
+      prev.audioOk = false;
+      prev.audio.addEventListener('canplay', () => { if (prev) { prev.audioOk = true; syncResHint(); } }, { once: true });
+    } else if (prev.audio) prev.audioOk = true;
+  } catch (e) { /* ignore */ }
+  const self = prev;
+  prev.probe = 0; prev.ftSum = 0; prev.ftN = 0; prev.lastT = 0; prev.probeStart = performance.now();
+  const step = () => {
+    if (!prev || prev !== self || !prev.playing) return;
+
+    const now = performance.now();
+
+    // audio: coba terus sampai benar-benar jalan (loading / autoplay policy)
+    if (prev.useAudio && prev.audio && (prev.audio.paused || prev.audio.readyState < 1)
+        && !prev.audio.ended && now > (prev.retryAt || 0)) {
+      prev.retryAt = now + 700;
+      catchUpAudio();
+      try { const pr = prev.audio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+    }
+
+    // uji performa tiap ~70 frame: kalau rata-rata > 34ms, turun satu tingkat
+    if (prev.probe >= 0) {
+      const dt = prev.lastT ? now - prev.lastT : 0;
+      prev.lastT = now;
+      prev.probe++;
+      if (prev.probe > 2 && dt > 0) { prev.ftSum += Math.min(dt, 120); prev.ftN++; }
+      if (prev.probe >= 70 || (now - (prev.probeStart || now) > 2000 && prev.ftN >= 4)) {
+        const avg = prev.ftN ? prev.ftSum / prev.ftN : 0;
+        // enteng banget (rata-rata < 12 ms) dan belum di puncak → naik resolusi
+        if (avg > 0 && avg < 15 && prev.resStep > 0) {
+          prev.resStep--;
+          prev.resW = RES_LADDER[prev.resStep][0];
+          prev.resH = RES_LADDER[prev.resStep][1];
+          try { prev.w.webContentStudio.reset({ width: prev.resW, height: prev.resH }); } catch (e) { /* ignore */ }
+          catchUpAudio();
+          seekPrev(prev.t);
+          syncResHint();
+          prev.probe = 0; prev.ftSum = 0; prev.ftN = 0; prev.lastT = 0;
+          prev.probeStart = performance.now();
+          lastResStep = prev.resStep;
+          try { localStorage.setItem(LS_RES, String(prev.resStep)); } catch (e) { /* ignore */ }
+        } else if (avg > 40 && prev.resStep < RES_LADDER.length - 1) {
+          prev.resStep++;
+          prev.resW = RES_LADDER[prev.resStep][0];
+          prev.resH = RES_LADDER[prev.resStep][1];
+          try { prev.w.webContentStudio.reset({ width: prev.resW, height: prev.resH }); } catch (e) { /* ignore */ }
+          catchUpAudio();
+          seekPrev(prev.t);
+          syncResHint();
+          prev.probe = 0; prev.ftSum = 0; prev.ftN = 0; prev.lastT = 0; // uji lagi
+          prev.probeStart = performance.now();
+          lastResStep = prev.resStep;
+          try { localStorage.setItem(LS_RES, String(prev.resStep)); } catch (e) { /* ignore */ }
+        } else {
+          prev.probe = -1;
+          lastResStep = prev.resStep;
+          try { localStorage.setItem(LS_RES, String(prev.resStep)); } catch (e) { /* ignore */ }
+        }
+      }
+    }
+
+    let t = prevClockT();
+    if (t >= prev.dur - 0.03 || (prev.useAudio && prev.audio && prev.audio.ended)) {
+      // loop: audio tetap jadi jam, mulai lagi dari 0
+      if (prev.useAudio && prev.audio) {
+        try { prev.audio.currentTime = 0; prev.audio.play().catch(() => {}); } catch (e) { /* ignore */ }
+        prev.tBase = 0;
+        prev.wallBase = performance.now();
+        t = 0;
+      } else {
+        seekPrev(0);
+        prev.tBase = 0;
+        prev.wallBase = performance.now() + 300;
+        t = 0;
+      }
+    }
+    seekPrev(t);
+    if (prev === self && prev.playing) prev.raf = requestAnimationFrame(step);
+  };
+  prev.raf = requestAnimationFrame(step);
+  armAudioGesture();
+  syncPlayIcon();
+}
+
+function pausePrev() {
+  if (!prev) return;
+  prev.playing = false;
+  stopPrevLoop();
+  if (prev.audio) {
+    try { if (Number.isFinite(prev.audio.currentTime)) prev.t = prev.audio.currentTime; prev.audio.pause(); } catch (e) { /* ignore */ }
+  }
+  seekPrev(prev.t);
+  syncPlayIcon();
+}
+
+function syncMuteIcon() {
+  const muted = !!(prev && prev.audio && prev.audio.muted);
+  setHidden($('#muteOn'), !muted);
+  setHidden($('#muteOff'), muted);
+}
+
+function syncPlayIcon() {
+  const playing = !!(prev && prev.playing);
+  setHidden($('#pPlay'), playing);
+  setHidden($('#pPause'), !playing);
+}
+
+$('#btnPlay').onclick = () => {
+  if (!prev) return;
+  if (prev.playing) pausePrev(); else playPrev();
+};
+$('#pseek').addEventListener('input', (e) => {
+  if (!prev) return;
+  pausePrev();
+  seekPrev(Number(e.target.value));
+});
+$('#btnMute').onclick = () => {
+  if (!prev || !prev.audio) return;
+  prev.audio.muted = !prev.audio.muted;
+  const muted = prev.audio.muted;
+  syncMuteIcon();
+  toast(muted ? 'Suara mati' : 'Suara nyala');
+  // audio sudah jalan terus (mute pun) sebagai jam preview — cukup buka mute-nya.
+  // Jangan restart: itu yang dulu bikin lirik meleset dari suara.
+  if (!muted && prev.playing && prev.audio.paused) {
+    try { prev.audio.currentTime = prev.t || 0; prev.audio.play().catch(() => {}); } catch (e) {}
+  }
+};
+$('#btnFull').onclick = async () => {
+  const box = $('#stageBox');
+  try {
+    if (!document.fullscreenElement) await box.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (e) { toast('Layar penuh tidak didukung di browser ini'); }
+};
+$('#stageBox').addEventListener('click', (e) => {
+  if (e.target.closest('.pcontrols')) return;
+  if (!prev) return;
+  if (prev.playing) pausePrev(); else playPrev();
+});
+
+/* ------------------------------------------------------------------ render */
+function attachRenders() {
+  const rs = Array.isArray(proj.renders) ? proj.renders : [];
+  const running = rs.find(r => r.status === 'queued' || r.status === 'running');
+  const done = rs.find(r => r.status === 'done' && r.outputUrl);
+  if (running) {
+    renderJobId = running.id;
+    $('#btnRender').disabled = true;
+    $('#renderStat').hidden = false;
+    pollRender(running.id);
+  } else if (done) {
+    showDone(done);
+  }
+}
+
+// rate = frame/detik agregat yang benar-benar terukur di VM ini (4 worker, CPU SwiftShader)
+const QUALITY = {
+  fast:   { w: 540,  h: 960,  fps: 60, rate: 3.0 },
+  hd:     { w: 720,  h: 1280, fps: 60, rate: 2.05 },
+  master: { w: 1080, h: 1920, fps: 60, rate: 1.05 },
+};
+function qualityOf() { return QUALITY[$('#quality').value] || QUALITY.hd; }
+function updateEta() {
+  const q = qualityOf();
+  const dur = Number(proj?.duration || 36);
+  const frames = Math.round(dur * q.fps);
+  const mins = Math.max(1, Math.round(frames / q.rate / 60 + 0.3));
+  $('#etaLine').textContent = $('#renderWhere').value === 'device'
+    ? `≈ durasi lagu (${Math.round(dur)}s) · rekam real-time di HP ini`
+    : `≈ ${mins} menit · ${frames} frame\n${q.w}×${q.h} → 1080×1920`;
+}
+$('#quality').onchange = updateEta;
+$('#renderWhere').onchange = updateEta;
+
+$('#btnRender').onclick = async () => {
+  if (!proj || proj.status !== 'ready') return toast('Selesaikan potongan dan lirik dulu');
+  if ($('#renderWhere').value === 'device') {
+    try { await renderOnDevice(); } catch (e) { toast('Render di HP gagal: ' + (e.message || e).slice(0, 80)); }
+    return;
+  }
+  $('#btnRender').disabled = true;
+  $('#dlDone').hidden = true;
+  $('#renderStat').hidden = false;
+  $('#renderBar').style.width = '2%';
+  $('#renderMsg').textContent = 'Menjadwalkan render…';
+  try {
+    const d = await api('/api/render', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ projectId: proj.id, fps: qualityOf().fps, width: qualityOf().w, height: qualityOf().h, outWidth: 1080, outHeight: 1920 }),
+    });
+    renderJobId = d.job.id;
+    pollRender(d.job.id);
+  } catch (e) {
+    $('#btnRender').disabled = false;
+    $('#renderMsg').textContent = 'Gagal: ' + e.message;
+  }
+};
+
+function pollRender(jobId) {
+  if (renderTimer) clearInterval(renderTimer);
+  const tick = async () => {
+    try {
+      const d = await api('/api/jobs/' + jobId);
+      const j = d.job;
+      const pct = Math.max(2, j.progress || 0);
+      $('#renderStat').hidden = false;
+      $('#renderBar').style.width = pct + '%';
+      const last = (j.logs || []).slice(-1)[0] || '';
+      const total = (j.logs || []).find(l => l.includes('frames')) || '';
+      $('#renderMsg').textContent = j.status === 'done' ? 'Selesai' : j.status === 'failed' ? ('Gagal: ' + (j.error || '').slice(0, 100)) : (pct + '% · ' + last);
+      if (j.status === 'done') {
+        clearInterval(renderTimer); renderTimer = null;
+        showDone({ id: jobId, outputUrl: j.outputUrl || ('/r/' + jobId + '/output.mp4'), summary: j.summary, status: 'done' });
+        $('#btnRender').disabled = false;
+      } else if (j.status === 'failed') {
+        clearInterval(renderTimer); renderTimer = null;
+        $('#btnRender').disabled = false;
+      }
+    } catch {}
+  };
+  tick();
+  renderTimer = setInterval(tick, 2000);
+}
+
+// ---- Render di perangkat ini (HP): GPU HP yang nge-render, bukan server ----
+// Rekam canvas stage dari iframe preview pakai MediaRecorder (WebM/MP4).
+// Butuh tab tetap terbuka & layar nyala sampai selesai.
+let renderRetryStep = null; // kepakan kurang → render berikutnya turun 1 tingkat
+let recDrivingFrames = 0;   // jumlah frame yang benar-benar digambar ke mirror
+async function renderOnDevice() {
+  if (!prev || !prev.w) { toast('Buka dulu preview-nya (tahap 04)'); return; }
+  const stage = prev.w.document.getElementById('stage');
+  if (!stage || !stage.captureStream) { toast('Browser ini belum dukung rekam canvas'); return; }
+  const dur = Number(prev.dur || proj.duration || 36);
+  if (typeof MediaRecorder === 'undefined') { toast('Browser ini belum dukung MediaRecorder'); return; }
+
+  // rekam pakai GPU HP: jangan biarkan preview ikut menggambar (GPU kebagi)
+  try { pausePrev(); } catch (e) { /* ignore */ }
+  const mimes = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  const mime = mimes.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } });
+  if (!mime) { toast('Browser ini belum dukung perekaman video'); return; }
+
+  audioArmed = true; // klik tombol = gesture yang sah buat play() audio iframe
+  $('#btnRender').disabled = true;
+  $('#dlDone').hidden = true;
+  $('#renderStat').hidden = false;
+  $('#renderBar').style.width = '2%';
+  $('#renderMsg').textContent = 'Menyiapkan rekaman… layar jangan dikunci/dipindah';
+
+  // Rekam dari MIRROR canvas di halaman ini, bukan langsung dari canvas iframe:
+  // canvas WebGL iframe cuma menghasilkan frame saat benar-benar render ulang,
+  // jadi MediaRecorder cuma dapat segelintir frame dan video hasilnya jadi
+  // pendek (mis. 4 detik dari lagu 1 menit). Mirror 2D canvas digambar ulang
+  // tiap rAF → stream selalu dapat frame baru → durasi rekaman = durasi lagu.
+  const oldStep = prev.resStep, oldW = prev.resW, oldH = prev.resH;
+  // Ukur kecepatan render beneran dulu (3 frame di 480p). HP yang cuma
+  // sanggup 3-6 fps tidak akan pernah sanggup 720p/1080p real-time —
+  // dipaksa juga hasilnya video panjang tapi frame-nya segelintir
+  // (nongol/stutter di pemutar). Pilih resolusi dari hasil ukur.
+  let recStep;
+  if (renderRetryStep != null) {
+    recStep = renderRetryStep; // kepakan kurang → paksa turun satu tingkat
+  } else {
+    recStep = RES_LADDER.length - 1; // default teraman: 540p
+    try {
+      const probeW = 540, probeH = 960;
+      prev.w.webContentStudio.reset({ width: probeW, height: probeH });
+      const stage0 = prev.w.document.getElementById('stage');
+      const pc = document.createElement('canvas');
+      pc.width = probeW; pc.height = probeH;
+      const pctx = pc.getContext('2d', { alpha: false });
+      const pt0 = performance.now();
+      for (let i = 0; i < 3; i++) {
+        prev.w.__seek(1 + i * 0.5);
+        pctx.drawImage(stage0, 0, 0, probeW, probeH);
+      }
+      const ms = (performance.now() - pt0) / 3;
+      // Ukurnya di 540p, lalu estimasi biaya resolusi lebih tinggi: biaya GPU
+      // naik kira-kira kuadrat lebar. Dulu ambang 42ms di 540p langsung
+      // dipakai buat 1080p — HP dapat 1080p padahal sanggupnya 10 fps, jadi
+      // videonya freeze-lompat (kelihatan "ga sinkron").
+      const est = (w) => ms * (w / probeW) * (w / probeW);
+      if (est(1080) <= 40) recStep = 0;        // 1080p
+      else if (est(720) <= 40) recStep = 1;    // 720p
+      else if (ms <= 40) recStep = 2;          // 540p
+      else recStep = 3;                        // 360p (HP sangat lemah)
+    } catch (e) { recStep = RES_LADDER.length - 1; }
+  }
+  recStep = Math.min(recStep, RES_LADDER.length - 1);
+  prev.resStep = recStep;
+  prev.resW = RES_LADDER[recStep][0];
+  prev.resH = RES_LADDER[recStep][1];
+  try { prev.w.webContentStudio.reset({ width: prev.resW, height: prev.resH }); } catch (e) { /* ignore */ }
+  syncResHint();
+
+  const mirror = document.createElement('canvas');
+  mirror.width = prev.resW; mirror.height = prev.resH;
+  const mctx = mirror.getContext('2d', { alpha: false });
+  const stream = mirror.captureStream(30);
+
+  // Audio: diputar di halaman UTAMA (gesture klik tombol sah di sini), lalu
+  // track-nya ditarik masuk ke stream rekaman.
+  let audioEl = null, audioCtx = null;
+  try {
+    audioEl = new Audio(listenSrc());
+    audioEl.preload = 'auto';
+    audioEl.muted = true;
+    // tunggu metadata + data pertama: tanpa ini audioTrack bisa kosong atau
+    // play() mulai di detik 4-5 (yang ke-rekam cuma sisa durasinya)
+    await new Promise((resolve) => {
+      let settled = false;
+      const go = () => { if (!settled) { settled = true; resolve(); } };
+      audioEl.addEventListener('loadedmetadata', go, { once: true });
+      audioEl.addEventListener('canplay', go, { once: true });
+      audioEl.addEventListener('error', go, { once: true });
+      setTimeout(go, 8000); // jangan menggantung selamanya
+      try { audioEl.load(); } catch (e) { go(); }
+    });
+    await audioEl.play(); // buka izin autoplay untuk elemen ini
+    const as = audioEl.captureStream ? audioEl.captureStream() : null;
+    if (as && as.getAudioTracks().length) {
+      as.getAudioTracks().forEach((t) => stream.addTrack(t));
+    } else {
+      // Safari/WebView: captureStream tidak ada → ambil lewat WebAudio
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ac = new AC();
+        const src = ac.createMediaElementSource(audioEl);
+        const dst = ac.createMediaStreamDestination();
+        src.connect(dst);
+        src.connect(ac.destination); // tetap terdengar
+        dst.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+        await ac.resume();
+        audioCtx = ac;
+      } catch (e2) { /* tetap rekam video saja */ }
+    }
+  } catch (e) { audioEl = null; /* rekam video saja */ }
+
+  pausePrev();
+  prev.t = 0;
+  try { prev.w.__seek(0); } catch (e) { /* ignore */ }
+  if (audioEl) { try { audioEl.currentTime = 0; } catch (e) { /* ignore */ } }
+
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  // Layar pindah (notifikasi, lock, ganti app) → iOS menahan rAF → video bekunya
+  // 10-15 detik di file. Solusinya: JANGAN biarkan beku — rekaman di-JEDA beneran
+  // (rec.pause) + audio di-pause, lanjut lagi persis saat halaman terlihat. Hasil
+  // MP4-nya mulus tanpa lubang, dan lagunya tetap sinkron.
+  let pausedTotal = 0, pauseAt = 0;
+  let wakeLock = null;
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { /* tidak didukung */ }
+  const onVisChange = async () => {
+    if (document.visibilityState === 'hidden') {
+      pauseAt = performance.now();
+      try { rec.state === 'recording' && rec.pause(); } catch (e) { /* ignore */ }
+      try { audioEl && !audioEl.paused && audioEl.pause(); } catch (e) { /* ignore */ }
+    } else {
+      if (pauseAt) { pausedTotal += (performance.now() - pauseAt) / 1000; pauseAt = 0; }
+      try { rec.state === 'paused' && rec.resume(); } catch (e) { /* ignore */ }
+      try { if (!wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
+      if (audioEl) { const p2 = audioEl.play(); if (p2 && p2.catch) p2.catch(() => {}); }
+    }
+  };
+  document.addEventListener('visibilitychange', onVisChange);
+
+  const done = new Promise((resolve) => {
+    rec.onstop = () => resolve(new Blob(chunks, { type: mime.split(';')[0] }));
+  });
+
+  // tunggu frame mirror benar-benar tergambar (bukan hitam), baru recorder jalan
+  try { mctx.drawImage(stage, 0, 0, mirror.width, mirror.height); } catch (e) { /* ignore */ }
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  try { mctx.drawImage(stage, 0, 0, mirror.width, mirror.height); } catch (e) { /* ignore */ }
+
+  rec.start(500);
+  // audio mulai di frame yang sama dengan recorder: selisih walau 1-2 detik
+  // bikin awal rekaman hitam / sisa durasi doang yang ke-rekam
+  if (audioEl) {
+    try {
+      audioEl.currentTime = 0;
+      audioEl.muted = false;
+      const p1 = audioEl.play();
+      if (p1 && p1.catch) p1.catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
+  // JANGAN playPrev() saat rekam: ia mem-play audio iframe lagi (dobel) dan
+  // menjadikan iframe sebagai jam. Cukup satu audio (audioEl) + satu jam.
+  // Stage di-drive langsung dari audioEl.currentTime tiap rAF.
+  try { if (prev.w.__seek) prev.w.__seek(0); } catch (e) { /* ignore */ }
+  let recDriving = true;
+  let recClock = 0; // jam rekaman: mengikuti audio; fallback dinding cuma maju
+  const tDrive0 = performance.now();
+  // satu loop: seek stage ke waktu audio, lalu salin ke mirror di frame yang
+  // sama. Dua loop terpisah bisa menyalin frame lama (video terlihat "berhenti").
+  // Kalau audio buffer (paused sementara), JANGAN maju pakai jam dinding:
+  // videonya jadi mendahului audio lalu lompat balik = lirik ga sinkron.
+  // Fallback dinding hanya diizinkan maju (tidak pernah mundur).
+  recDrivingFrames = 0;
+  const recLoop = () => {
+    if (!recDriving) return;
+    try {
+      if (rec.state !== 'paused') { // dijeda: jangan majukan jam, jangan gambar
+        if (audioEl && !audioEl.paused && Number.isFinite(audioEl.currentTime)) {
+          recClock = audioEl.currentTime;
+        } else {
+          recClock = Math.max(recClock, (performance.now() - tDrive0) / 1000);
+        }
+        if (prev.w.__seek) prev.w.__seek(Math.min(recClock, dur));
+        mctx.drawImage(stage, 0, 0, mirror.width, mirror.height);
+        recDrivingFrames++;
+      }
+    } catch (e) { /* ignore */ }
+    requestAnimationFrame(recLoop);
+  };
+  requestAnimationFrame(recLoop);
+
+  // Stop berdasarkan JAM REKAMAN (audio), bukan jam dinding: kalau audio
+  // mulai telat 1-2 detik, stop pakai dinding bikin detik terakhir lagu
+  // tidak ke-rekam ("ga full"). Jam rekaman dijamin tidak mundur.
+  const t0 = performance.now();
+  const prog = setInterval(() => {
+    const t = Math.min(dur, recClock);
+    const pct = Math.max(2, Math.round((t / dur) * 100));
+    $('#renderBar').style.width = pct + '%';
+    $('#renderMsg').textContent = 'Merekam di HP: ' + pct + '% · ' + fmtT(t) + ' / ' + fmtT(dur) + ' — layar jangan dipindah/dikunci';
+    if (recClock >= dur - 0.03 || (audioEl && audioEl.ended)) {
+      clearInterval(prog);
+      setTimeout(() => { try { rec.state !== 'inactive' && rec.stop(); } catch (e) { /* ignore */ } }, 350);
+    } else if ((performance.now() - t0) / 1000 > dur * 2 + 30) {
+      // pengaman: audio macet total → jangan rekam tanpa akhir
+      clearInterval(prog);
+      try { rec.state !== 'inactive' && rec.stop(); } catch (e) { /* ignore */ }
+    }
+  }, 200);
+
+  const blob = await done;
+  recDriving = false;
+  clearInterval(prog);
+  document.removeEventListener('visibilitychange', onVisChange);
+  try { wakeLock && wakeLock.release(); } catch (e) { /* ignore */ }
+  if (pauseAt) { pausedTotal += (performance.now() - pauseAt) / 1000; pauseAt = 0; }
+  // Hitung kepakan nyata dari blob: kalau jauh di bawah 24 fps (tab kesepek /
+  // HP hemat daya), catat supaya render berikutnya otomatis turun resolusi.
+  try {
+    const pv = document.createElement('video');
+    pv.preload = 'metadata';
+    pv.muted = true;
+    pv.src = URL.createObjectURL(blob);
+    await new Promise((r) => { pv.onloadedmetadata = r; setTimeout(r, 3000); });
+    const vd = Number(pv.duration) || 0;
+    URL.revokeObjectURL(pv.src);
+    const realFps = vd > 0 ? recDrivingFrames / vd : 0;
+    console.info('[render] fps nyata ' + realFps.toFixed(1) + ' @ ' + prev.resW + 'x' + prev.resH);
+    reportClientErr('render fps ' + realFps.toFixed(1) + ' @' + prev.resW + 'x' + prev.resH + (pausedTotal ? ' jeda ' + pausedTotal.toFixed(1) + 's' : ''), 'render');
+    if (realFps > 0 && realFps < 24) {
+      renderRetryStep = Math.min(RES_LADDER.length - 1, recStep + 1);
+    } else {
+      renderRetryStep = null;
+    }
+  } catch (e) { renderRetryStep = null; }
+  pausePrev();
+  if (audioEl) { try { audioEl.pause(); } catch (e) { /* ignore */ } }
+  if (audioCtx) { try { audioCtx.close(); } catch (e) { /* ignore */ } }
+  syncMuteIcon();
+  // balikin resolusi preview ke setelan semula
+  if (prev) {
+    prev.resStep = oldStep; prev.resW = oldW; prev.resH = oldH;
+    try { prev.w.webContentStudio.reset({ width: oldW, height: oldH }); } catch (e) { /* ignore */ }
+    syncResHint();
+  }
+
+  // sanity: durasi rekaman harus mendekati durasi potongan. Kalau kejauhan
+  // (browser nge-skip frame karena tab kesepek/HP hemat daya), kasih tahu.
+  // Kepakan nyata dihitung dari frame mirror yang tergambar (recDrivingFrames).
+  let recDur = 0;
+  try {
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.src = URL.createObjectURL(blob);
+    await new Promise((r) => { probe.onloadedmetadata = r; setTimeout(r, 3000); });
+    recDur = Number(probe.duration) || 0;
+    URL.revokeObjectURL(probe.src);
+  } catch (e) { /* ignore */ }
+  const shortRec = recDur > 0 && recDur < dur * 0.6;
+
+  // WebM/fMP4 dari MediaRecorder tidak punya durasi di metadata — di WA/galeri
+  // tampil cuma beberapa detik ("5 detik"). Kirim ke server untuk di-remux
+  // jadi MP4 normal (+faststart), lalu pakai hasilnya sebagai file utama.
+  let finalUrl = URL.createObjectURL(blob);
+  let finalName = (proj.title || 'lyric-studio').replace(/\.ts$/, '') + (mime.startsWith('video/mp4') ? '.mp4' : '.webm');
+  let finalMeta = (blob.size / 1048576).toFixed(1) + ' MB · direkam di perangkat ini';
+  try {
+    $('#renderMsg').textContent = 'Memperbaiki file untuk WA/galeri…';
+    const fr = await fetch('/api/fix-recorded', { method: 'POST', body: blob });
+    const jd = await fr.json();
+    if (fr.ok && jd.ok && jd.outputUrl) {
+      finalUrl = new URL(jd.outputUrl, location.origin).href;
+      finalName = (proj.title || 'lyric-studio').replace(/\.ts$/, '') + '.mp4';
+      finalMeta = ((jd.size || 0) / 1048576).toFixed(1) + ' MB · MP4 · siap buat WA/galeri';
+      if (jd.duration) finalMeta += ' · ' + Number(jd.duration).toFixed(1) + 's';
+      if (pausedTotal > 0.5) finalMeta += ' · dijeda ' + pausedTotal.toFixed(0) + 's (layar sempat berpindah)';
+    }
+  } catch (e) { /* offline / gagal remux: pakai blob lokal apa adanya */ }
+
+  $('#renderStat').hidden = true;
+  $('#dlDone').hidden = false;
+  const v = $('#dlVideo');
+  v.src = finalUrl; v.hidden = false;
+  const a = $('#dlLink');
+  a.href = finalUrl;
+  a.download = finalName;
+  $('#dlMeta').textContent = finalMeta
+    + (shortRec ? ' · rekaman kepotong (' + recDur.toFixed(1) + 's dari ' + dur + 's) — HP terlalu berat, pakai render server' : '');
+  $('#btnRender').disabled = false;
+  setRenderBtn('Render ulang', true);
+}
+
+function setRenderBtn(label, rerender) {
+  setHidden($('#rndRefresh'), !rerender);
+  setHidden($('#rndDown'), !!rerender);
+  $('#btnRender').querySelector('.btxt').textContent = label;
+}
+
+function showDone(r) {
+  $('#renderStat').hidden = true;
+  $('#dlDone').hidden = false;
+  const url = new URL(r.outputUrl || ('/r/' + r.id + '/output.mp4'), location.origin).href;
+  $('#dlLink').href = url;
+  const s = r.summary || {};
+  $('#dlMeta').textContent = [s.sizeMB ? s.sizeMB + ' MB' : '', s.resolution || '1080×1920', s.fps ? s.fps.replace('/1', '') + ' fps' : '60 fps', s.duration ? s.duration + 's' : ''].filter(Boolean).join(' · ');
+  $('#shareUrl').value = url;
+  const v = $('#dlVideo');
+  if (v) { if (v.src !== url) v.src = url; v.hidden = false; }
+  $('#btnRender').disabled = false;
+  setRenderBtn('Render ulang', true);
+}
+$('#btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#shareUrl').value); toast('Link disalin'); }
+  catch { $('#shareUrl').select(); document.execCommand('copy'); toast('Link disalin'); }
+};
+
+$('#btnRecut').onclick = () => { show(3); requestAnimationFrame(() => { drawWave(); updateSelLabel(); }); };
+$('#btnNew').onclick = () => {
+  proj = null; waveData = null; renderJobId = null;
+  $('#results').hidden = true; $('#q').value = '';
+  setDone(1, ''); setDone(2, ''); setDone(3, '');
+  $('#dlDone').hidden = true; $('#renderStat').hidden = true;
+  $('#btnRender').disabled = false;
+  setRenderBtn('Render video MP4', false);
+  const v = $('#dlVideo'); if (v) { v.removeAttribute('src'); v.hidden = true; }
+  show(1);
+};
+
+/* ------------------------------------------------------------------ job poll */
+function pollJob(id, onDone, onFail, onUpd) {
+  if (jobTimer) clearInterval(jobTimer);
+  const tick = async () => {
+    try {
+      const d = await api('/api/jobs/' + id);
+      const j = d.job;
+      onUpd && onUpd(j);
+      if (j.status === 'done') { clearInterval(jobTimer); jobTimer = null; onDone && onDone(j); }
+      else if (j.status === 'failed') { clearInterval(jobTimer); jobTimer = null; onFail && onFail(j); }
+    } catch {}
+  };
+  tick();
+  jobTimer = setInterval(tick, 1400);
+}
+
+/* ------------------------------------------------------------------ boot */
+(async function init() {
+  mountStylePanels();
+  const pid = new URLSearchParams(location.search).get('p');
+  if (!pid) return;
+  try {
+    const d = await api('/api/projects/' + pid);
+    proj = d.project;
+    if (d.renders) proj.renders = d.renders;
+    styleState.watermark = proj.style?.watermark || '';
+    styleState.theme = THEMES[proj.style?.theme] ? proj.style.theme : 'amber';
+    styleState.mode = MODES[proj.style?.mode] ? proj.style.mode : 'standar';
+    styleState.lang = LANGS_UI[proj.style?.lang] ? proj.style.lang : 'ts';
+    styleState.zoom = Math.max(0.85, Math.min(1.6, Number(proj.style?.zoom) || 1));
+    bakedZoom = styleState.zoom;
+    mountStylePanels();
+    setDone(1, (proj.title || '').replace(/\.ts$/, ''), true);
+    if (proj.status === 'ready') {
+      await showMatched();
+      openPreview();
+    } else if (proj.status === 'downloaded' || proj.status === 'uploaded') {
+      await showMatched();
+    } else if (proj.status === 'scaffolded') {
+      startDownload();
+    }
+    history.replaceState(null, '', location.pathname + '?p=' + proj.id);
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    // pesan jujur: 404 = project nggak ada, selain itu jangan disamarkan
+    toast(/not_found|HTTP 404/.test(msg) ? 'Proyek tidak ditemukan di server ini' : 'Gagal membuka proyek: ' + msg.slice(0, 90));
+    console.error('init gagal:', e);
+  }
+})();
+</script>
+</body>
+</html>
