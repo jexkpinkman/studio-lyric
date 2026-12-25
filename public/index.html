@@ -3163,8 +3163,143 @@ function pollRender(jobId) {
 // Butuh tab tetap terbuka & layar nyala sampai selesai.
 let renderRetryStep = null; // kepakan kurang → render berikutnya turun 1 tingkat
 let recDrivingFrames = 0;   // jumlah frame yang benar-benar digambar ke mirror
+// ---- Render deterministik WebCodecs + muxer MP4 ----
+// MediaRecorder Chrome Android menghasilkan fMP4/WebM dengan timestamp dan
+// durasi rusak: di WA cuma jalan ~5 detik lalu freeze. Jalur ini meng-encode
+// frame pada timestamp tetap 30fps + AAC, dimux jadi MP4 biasa (moov di
+// depan / faststart) dengan durasi metadata yang benar.
+async function renderWebCodecs() {
+  if (!prev || !prev.w) throw new Error('preview belum siap');
+  if (!SHIM.audioBuf) throw new Error('audio belum siap');
+  if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
+    throw new Error('WebCodecs tidak tersedia');
+  }
+  const stage = prev.w.document.getElementById('stage');
+  if (!stage) throw new Error('stage tidak ada');
+  const q = qualityOf();
+  const W = q.w, H = q.h, FPS = 30;
+  const dur = Number(prev.dur || proj.duration || 36);
+  const start = Number(SHIM.project?.start) || 0;
+  const vcfg = { codec: 'avc1.640028', width: W, height: H, bitrate: W >= 1080 ? 10_000_000 : W >= 720 ? 6_000_000 : 3_500_000, framerate: FPS, avc: { format: 'avc' } };
+  const vsup = await VideoEncoder.isConfigSupported(vcfg).catch(() => null);
+  if (!vsup || !vsup.supported) throw new Error('H.264 WebCodecs tidak didukung');
+  const sr = 48000, chans = Math.min(2, SHIM.audioBuf.numberOfChannels);
+  const acfg = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: chans, bitrate: 160_000 };
+  const asup = await AudioEncoder.isConfigSupported(acfg).catch(() => null);
+  if (!asup || !asup.supported) throw new Error('AAC WebCodecs tidak didukung');
+
+  const { Muxer, ArrayBufferTarget } = await import('/vendor/mp4-muxer.mjs');
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({
+    target,
+    video: { codec: 'avc', width: W, height: H, frameRate: FPS },
+    audio: { codec: 'aac', sampleRate: sr, numberOfChannels: chans },
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset',
+  });
+  let encErr = null;
+  const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { encErr = e; } });
+  venc.configure(vcfg);
+  const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => { encErr = e; } });
+  aenc.configure(acfg);
+
+  // Audio: PCM potongan yang sama, resample ke 48kHz bila perlu, encode AAC
+  // dalam blok 1024 sample dengan timestamp eksak.
+  const srcSr = SHIM.audioBuf.sampleRate;
+  const total = Math.floor(dur * sr);
+  const pcm = [];
+  for (let c = 0; c < chans; c++) {
+    const src = SHIM.audioBuf.getChannelData(c);
+    const out = new Float32Array(total);
+    const s0 = Math.floor(start * srcSr);
+    for (let i = 0; i < total; i++) {
+      const pos = s0 + (i * srcSr) / sr;
+      const i0 = Math.floor(pos), frac = pos - i0;
+      out[i] = (src[i0] || 0) * (1 - frac) + (src[i0 + 1] || 0) * frac;
+    }
+    pcm.push(out);
+  }
+  for (let off = 0; off < total; off += 1024) {
+    const n = Math.min(1024, total - off);
+    const data = new Float32Array(n * chans);
+    for (let c = 0; c < chans; c++) data.set(pcm[c].subarray(off, off + n), c * n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: chans, timestamp: Math.round((off / sr) * 1e6), data });
+    aenc.encode(ad); ad.close();
+    if (aenc.encodeQueueSize > 50) await new Promise((r) => setTimeout(r, 0));
+  }
+
+  // Video: seek engine ke timestamp frame, gambar, encode. Bukan real-time:
+  // HP lambat cuma lebih lama, hasil tetap 30fps mulus dan durasi pas.
+  const oldStep = prev.resStep, oldW = prev.resW, oldH = prev.resH;
+  try { pausePrev(); } catch (e) { /* ignore */ }
+  try { prev.w.webContentStudio.reset({ width: W, height: H }); } catch (e) { /* ignore */ }
+  const mirror = document.createElement('canvas');
+  mirror.width = W; mirror.height = H;
+  const mctx = mirror.getContext('2d', { alpha: false });
+  const frames = Math.round(dur * FPS);
+  let wakeLock = null;
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) { /* ignore */ }
+  try {
+    for (let f = 0; f < frames; f++) {
+      if (encErr) throw encErr;
+      const t = f / FPS;
+      if (prev.w.__seek) prev.w.__seek(Math.min(t, dur));
+      mctx.drawImage(stage, 0, 0, W, H);
+      const vf = new VideoFrame(mirror, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) });
+      venc.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
+      vf.close();
+      if (f % 15 === 0) {
+        const pct = Math.max(2, Math.round((f / frames) * 100));
+        $('#renderBar').style.width = pct + '%';
+        $('#renderMsg').textContent = 'Render MP4 di HP: ' + pct + '% · frame ' + f + '/' + frames + ' — layar jangan dikunci';
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      while (venc.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 5));
+    }
+    await venc.flush(); await aenc.flush();
+    if (encErr) throw encErr;
+  } finally {
+    try { wakeLock && wakeLock.release(); } catch (e) { /* ignore */ }
+    try { venc.close(); } catch (e) { /* ignore */ }
+    try { aenc.close(); } catch (e) { /* ignore */ }
+    if (prev) {
+      prev.resStep = oldStep; prev.resW = oldW; prev.resH = oldH;
+      try { prev.w.webContentStudio.reset({ width: oldW, height: oldH }); } catch (e) { /* ignore */ }
+      syncResHint();
+    }
+  }
+  muxer.finalize();
+  return new Blob([target.buffer], { type: 'video/mp4' });
+}
+
 async function renderOnDevice() {
   if (!prev || !prev.w) { toast('Buka dulu preview-nya (tahap 04)'); return; }
+  // Jalur utama: WebCodecs + muxer MP4 (file beneran buat WA/galeri).
+  // MediaRecorder cuma fallback browser tanpa WebCodecs.
+  try {
+    $('#btnRender').disabled = true;
+    $('#dlDone').hidden = true;
+    $('#renderStat').hidden = false;
+    $('#renderBar').style.width = '2%';
+    $('#renderMsg').textContent = 'Menyiapkan render MP4… layar jangan dikunci';
+    const blob = await renderWebCodecs();
+    const dur2 = Number(prev.dur || proj.duration || 36);
+    $('#renderStat').hidden = true;
+    $('#dlDone').hidden = false;
+    const url = URL.createObjectURL(blob);
+    const v = $('#dlVideo'); v.src = url; v.hidden = false;
+    const a = $('#dlLink');
+    a.href = url;
+    a.download = (proj.title || 'lyric-studio').replace(/\.ts$/, '') + '.mp4';
+    $('#dlMeta').textContent = (blob.size / 1048576).toFixed(1) + ' MB · MP4 H.264+AAC · ' + dur2.toFixed(1) + 's · siap buat WA/galeri';
+    $('#btnRender').disabled = false;
+    setRenderBtn('Render ulang', true);
+    return;
+  } catch (e) {
+    console.warn('[render] WebCodecs gagal, fallback MediaRecorder:', e);
+    toast('Browser ini belum dukung render MP4 langsung, pakai perekam cadangan');
+    $('#btnRender').disabled = false;
+  }
   const stage = prev.w.document.getElementById('stage');
   if (!stage || !stage.captureStream) { toast('Browser ini belum dukung rekam canvas'); return; }
   const dur = Number(prev.dur || proj.duration || 36);
