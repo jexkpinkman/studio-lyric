@@ -1456,7 +1456,7 @@ function iconNode(d, cls) {
    Endpoint lama (/api/search, /api/projects/*, /api/jobs/*, /api/render)
    disimulasikan di browser. Audio dari API Jaky (/api/play), lirik LRCLIB
    (/api/lyrics), waveform/slice/preview/render semua di perangkat user. */
-const SHIM = { song: null, project: null, jobs: {}, jobSeq: 0, audioBuf: null, audioUrl: '', sliceUrl: '', lines: [], manualText: '' };
+const SHIM = { song: null, project: null, jobs: {}, jobSeq: 0, audioBuf: null, audioUrl: '', sliceUrl: '', lines: [], manualText: '', choreo: null };
 function shimJob(fn) {
   const id = 'job' + (++SHIM.jobSeq);
   const job = { id, status: 'running', progress: 10, logs: ['Memproses di perangkat ini…'] };
@@ -1510,6 +1510,21 @@ function shimParseLrc(text, offset) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+async function shimMakeChoreo() {
+  try {
+    const p = SHIM.project, dur = Number(p.duration) || 36;
+    const linesIn = SHIM.lines.filter(l => l.t > -2 && l.t < dur).map((l, i, arr) => ({
+      text: l.text, t0: Math.max(0, l.t),
+      t1: Math.min(dur, arr[i + 1] ? Math.max(l.t + 0.8, arr[i + 1].t) : Math.min(dur, l.t + 3)),
+    }));
+    const { generateChoreography } = await import('/vendor/generate.js');
+    const src = generateChoreography(linesIn.length ? linesIn : [{ text: p.title || 'lyric', t0: 0.5, t1: 3 }],
+      { id: p.id || 'local', title: p.title, artist: p.artist, duration: dur, style: (typeof styleState !== 'undefined' ? styleState : p.style) || {} });
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    SHIM.choreo = await import(url);
+    URL.revokeObjectURL(url);
+  } catch (e) { SHIM.choreo = null; }
+}
 async function shimSlice(start, dur) {
   if (!SHIM.audioBuf) throw new Error('Audio belum siap');
   const blob = shimWavBlob(SHIM.audioBuf, start, dur);
@@ -1522,6 +1537,7 @@ async function shimSlice(start, dur) {
     const ls = SHIM.manualText.split('\n').map(s => s.trim()).filter(Boolean);
     SHIM.lines = ls.map((text, i) => ({ t: (dur / Math.max(1, ls.length)) * i, text }));
     p.lyricsSource = 'manual';
+    await shimMakeChoreo();
     return;
   }
   try {
@@ -1537,6 +1553,7 @@ async function shimSlice(start, dur) {
       p.lyricsSource = 'lrclib-plain';
     } else { SHIM.lines = []; p.lyricsSource = 'none'; }
   } catch (e) { SHIM.lines = []; p.lyricsSource = 'none'; }
+  await shimMakeChoreo();
 }
 async function shimApi(p, opt) {
   opt = opt || {};
@@ -1592,7 +1609,7 @@ async function shimApi(p, opt) {
     }
     if (act === 'slice') { const b = body(); return shimJob(() => shimSlice(Number(b.start) || 0, Number(b.duration) || 36)); }
     if (act === 'lyrics') { SHIM.manualText = body().text || ''; return shimJob(() => shimSlice(Number(proj.start) || 0, Number(proj.duration) || 36)); }
-    if (act === 'style') { proj.style = body().style || proj.style; return { lintPass: true }; }
+    if (act === 'style') { proj.style = body().style || proj.style; await shimMakeChoreo(); return { lintPass: true }; }
     if (act === 'lint') return { pass: true };
   }
   if (p.startsWith('/api/jobs/')) {
@@ -1604,28 +1621,28 @@ async function shimApi(p, opt) {
   throw new Error('Endpoint tidak dikenal: ' + p);
 }
 function shimPreviewDoc() {
-  const p = SHIM.project || {};
-  const data = JSON.stringify({
-    title: (p.title || 'lyric.ts'), artist: p.artist || '', lines: SHIM.lines,
-    dur: Number(p.duration) || 36, style: (typeof styleState !== 'undefined' ? styleState : {}),
-    theme: (typeof THEMES !== 'undefined' ? (THEMES[styleState.theme] || THEMES.amber) : { accent: '#fbbf24', status: '#d4a017', statusInk: '#141004' }),
-    audio: SHIM.sliceUrl,
-  }).replace(/</g, '\\u003c');
-  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}#video-stage{width:100vw;height:100vh}#stage{width:100%;height:100%;display:block}</style></head><body class="preview-mode"><div id="video-stage"><canvas id="stage" width="540" height="960"></canvas></div><audio id="song" preload="auto"></audio><script>const D=' + data + ';'
-    + 'const cv=document.getElementById("stage"),c=cv.getContext("2d");const au=document.getElementById("song");if(D.audio)au.src=D.audio;'
-    + 'function wrap(t,x,y,max,lh){const ws=t.split(" ");let line="",yy=y;for(const w of ws){if(c.measureText(line+" "+w).width>max&&line){c.fillText(line,x,yy);line=w;yy+=lh;}else line=line?line+" "+w:w;}c.fillText(line,x,yy);}'
-    + 'function draw(t){const W=cv.width,H=cv.height,s=W/540;c.fillStyle="#0b0b0f";c.fillRect(0,0,W,H);'
-    + 'c.fillStyle="#15151c";c.fillRect(0,0,W,54*s);c.fillStyle="#ff5f57";c.beginPath();c.arc(26*s,27*s,8*s,0,7);c.fill();c.fillStyle="#febc2e";c.beginPath();c.arc(52*s,27*s,8*s,0,7);c.fill();c.fillStyle="#28c840";c.beginPath();c.arc(78*s,27*s,8*s,0,7);c.fill();'
-    + 'c.fillStyle="#9aa0aa";c.font=(20*s)+"px ui-monospace,monospace";c.textAlign="left";c.fillText(D.title.slice(0,30),104*s,34*s);'
-    + 'const idx=D.lines.reduce((a,l,i)=>l.t<=t?i:a,-1);c.textAlign="center";'
-    + 'for(let i=-2;i<=2;i++){const l=D.lines[idx+i];if(!l)continue;const y=H/2+i*92*s,act=i===0;c.font=(act?"800 ":"600 ")+((act?46:31)*s)+"px Inter,system-ui,sans-serif";c.fillStyle=act?D.theme.accent:"rgba(255,255,255,.36)";wrap(l.text,W/2,y,W-90*s,(act?54:40)*s);}'
-    + 'if(idx<0){c.font="800 "+(44*s)+"px Inter,system-ui,sans-serif";c.fillStyle=D.theme.accent;wrap(D.title.replace(/\\.ts$/,""),W/2,H/2,W-90*s,54*s);}'
-    + 'c.fillStyle=D.theme.status;c.fillRect(0,H-44*s,W,44*s);c.fillStyle=D.theme.statusInk;c.font="700 "+(19*s)+"px ui-monospace,monospace";c.textAlign="left";c.fillText((D.style.watermark||"@studio"),20*s,H-16*s);c.textAlign="right";c.fillText(D.artist.slice(0,24),W-20*s,H-16*s);}'
-    + 'window.__seek=function(t){draw(Math.max(0,Math.min(D.dur,t||0)));};'
-    + 'window.webContentStudio={ready:true,reset:function(o){if(o&&o.width){cv.width=o.width;cv.height=o.height;}draw(0.5);}};draw(0.5);'
+  window.__SHIM_CHOREO = SHIM.choreo;
+  window.__SHIM_AUDIO = SHIM.sliceUrl || '';
+  const dur = Number((SHIM.project || {}).duration) || 36;
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+    + 'html,body{margin:0;background:#000;height:100%;overflow:hidden}'
+    + 'body.preview-mode{display:flex;align-items:center;justify-content:center}'
+    + '#video-stage{width:100vw;height:100vh}#stage{width:100%;height:100%;display:block}#controls{display:none}'
+    + '</style></head><body class="preview-mode"><div id="video-stage"><canvas id="stage" width="1080" height="1920"></canvas></div>'
+    + '<audio id="song" preload="auto"></audio>'
+    + '<script type="module">'
+    + 'window.__CHOREO = parent.__SHIM_CHOREO;'
+    + 'const audio=document.getElementById("song"); if(parent.__SHIM_AUDIO) audio.src=parent.__SHIM_AUDIO;'
+    + 'const { createTypographyEngine } = await import("/vendor/engine.js");'
+    + 'const canvas=document.getElementById("stage");'
+    + 'const engine=await createTypographyEngine(canvas);'
+    + 'const duration=engine.meta.duration||' + dur + ';'
+    + 'window.__motion={width:engine.meta.width,height:engine.meta.height,fps:engine.meta.fps,duration};'
+    + 'window.__seek=(t)=>engine.renderAtTime(Math.max(0,Math.min(duration,Number(t)||0)));'
+    + 'window.webContentStudio={ready:true,meta:engine.meta,reset(cfg={}){if(cfg.width&&cfg.height){canvas.width=cfg.width;canvas.height=cfg.height;}engine.resetState();return window.__seek(0);},seek:window.__seek};'
+    + 'engine.renderAtTime(0.5);'
     + '<\/script></body></html>';
 }
-
 async function api(p, opt) { return shimApi(p, opt); }
 try { applyTheme(localStorage.getItem('ls-theme') === 'dark'); } catch (e) {}
 const themeBtn = $('#themeToggle');
@@ -1948,7 +1965,7 @@ async function loadWave() {
   waveData = d; waveDur = Number(d.duration) || 0;
   view = { a: 0, b: waveDur };
   const start = Math.max(0, Math.min(Math.max(0, waveDur - 5), Number(proj.start || 0)));
-  const dur = Math.max(5, Math.min(Number(proj.duration || 36), waveDur - start));
+  const wantDur = Number(proj.duration || 36); const dur = Math.max(5, Math.min(wantDur > 60 ? 36 : wantDur, waveDur - start));
   sel = { a: start, b: start + dur };
   $('#audioDur').textContent = 'total ' + fmtT(waveDur);
   syncStyleUI();
@@ -2181,7 +2198,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (Math.abs(t - sel.a) <= pxT) drag = { mode: 'a' };
   else if (Math.abs(t - sel.b) <= pxT) drag = { mode: 'b' };
   else if (t > sel.a && t < sel.b) drag = { mode: 'move', off: t - sel.a };
-  else drag = { mode: 'new', anchor: t };
+  else drag = { mode: 'new', w: Math.max(5, sel.b - sel.a) };
   onDrag(e.clientX);
 });
 cv.addEventListener('pointermove', (e) => { if (drag) onDrag(e.clientX); });
@@ -2220,8 +2237,9 @@ function onDrag(cx) {
     sel.a = Math.max(0, Math.min(waveDur - w, t - drag.off));
     sel.b = sel.a + w;
   } else if (drag.mode === 'new') {
-    sel.a = Math.min(drag.anchor, t); sel.b = Math.max(drag.anchor, t);
-    if (sel.b - sel.a < 5) sel.b = Math.min(waveDur, sel.a + 5);
+    const w = Math.min(drag.w || 36, waveDur);
+    sel.a = Math.max(0, Math.min(waveDur - w, t - w / 2));
+    sel.b = sel.a + w;
   }
   sel.a = Math.max(0, Math.min(waveDur - 5, sel.a));
   sel.b = Math.max(sel.a + 5, Math.min(waveDur, sel.b));
@@ -2262,7 +2280,16 @@ $('#btnZoom').onclick = () => {
 // Dengarkan potongan: pakai edit.mp3 (2-3 MB), bukan source.wav (30-60 MB).
 // Di HP, source.wav butuh ~1 menit sebelum play() bunyi — itu yang bikin
 // kesannya "ngestuck". edit.mp3 mulai dalam ~1 detik walau di jaringan lambat.
-function listenSrc() { return SHIM.sliceUrl || ''; }
+function listenSrc() {
+  // Selalu potong dari audioBuf sesuai seleksi saat ini — sliceUrl lama bisa
+  // kosong/basi dan bikin Audio('') error ("Audio gagal dimuat").
+  if (SHIM.audioBuf) {
+    if (SHIM.listenUrl) URL.revokeObjectURL(SHIM.listenUrl);
+    SHIM.listenUrl = URL.createObjectURL(shimWavBlob(SHIM.audioBuf, sel.a, Math.max(1, sel.b - sel.a)));
+    return SHIM.listenUrl;
+  }
+  return SHIM.sliceUrl || '';
+}
 // posisi mulai yang valid untuk file yang dipakai: edit.mp3 cuma sepanjang
 // potongan (start~duration), kalau seleksi digeser setelahnya file lama
 // nggak punya audio di posisi itu → pakai source.wav penuh.
@@ -2286,8 +2313,8 @@ function listenWatch() {
         && audioEl.currentTime < listenStartAt - 0.5) {
       try { audioEl.currentTime = listenStartAt; } catch (e) { /* ignore */ }
     }
-    playheadT = audioEl.currentTime;
-    if (audioEl.currentTime >= sel.b - 0.05 || audioEl.ended) { stopListen(); return; }
+    playheadT = sel.a + audioEl.currentTime;
+    if (audioEl.currentTime >= (sel.b - sel.a) - 0.05 || audioEl.ended) { stopListen(); return; }
     drawWave();
   }
   listenTimer = requestAnimationFrame(listenWatch);
@@ -2305,8 +2332,7 @@ $('#btnListen').onclick = () => {
   setListenUI(true);
   listenSetBusy(true, 'Menyiapkan…');
   // clamp: kalau seleksi di luar durasi file yang ada, mulai dari awal file
-  const maxDur = Number(proj.duration) || waveDur || 0;
-  const startAt = listenStart(maxDur);
+  const startAt = 0; // file dengarkan sudah dipotong persis seleksi
   const begin = () => {
     if (!listenOn) return;
     listenSetBusy(false);

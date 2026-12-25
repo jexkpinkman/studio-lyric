@@ -5,6 +5,19 @@ export async function onRequestGet({ request }) {
   if (!/(^|\.)jaky\.dev$/.test(target.hostname) && !/(^|\.)googlevideo\.com$/.test(target.hostname)) {
     return new Response('host tidak diizinkan', { status: 403 });
   }
-  const r = await fetch(target.toString(), { headers: { 'User-Agent': 'lyric-studio-web/1.0' } });
-  return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'audio/mpeg', 'Cache-Control': 'public, max-age=3600' } });
+  const headers = { 'User-Agent': 'lyric-studio-web/1.0' };
+  const range = request.headers.get('Range');
+  if (range) headers.Range = range;
+  const r = await fetch(target.toString(), { headers });
+  const out = new Headers({
+    'Content-Type': r.headers.get('Content-Type') || 'audio/mpeg',
+    'Cache-Control': 'public, max-age=3600',
+    'Access-Control-Allow-Origin': '*',
+    'Accept-Ranges': 'bytes',
+  });
+  for (const h of ['Content-Length', 'Content-Range']) {
+    const v = r.headers.get(h);
+    if (v) out.set(h, v);
+  }
+  return new Response(r.body, { status: r.status, headers: out });
 }
