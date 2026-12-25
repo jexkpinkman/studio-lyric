@@ -1226,8 +1226,16 @@ body.dark .specNote { border-top-color: rgba(255, 255, 255, .18); }
       <div class="bar"><i id="sliceBar"></i></div>
     </div>
       <details class="acc" id="lyricsBox">
-      <summary>Lirik tidak sinkron? Tempel manual</summary>
+      <summary>Lirik tidak sinkron? Geser timing / tempel manual</summary>
       <div class="inner">
+        <p class="fhint" style="margin:0 0 8px">Geser timing lirik kalau lirik muncul terlalu cepat/lambat dari suara. Positif = lirik lebih lambat, negatif = lirik lebih cepat.</p>
+        <div class="rowbtns" style="align-items:center;gap:8px">
+          <button class="btn sm" id="btnLyricMinus" type="button">−0,1s</button>
+          <input id="lyricOffset" type="range" min="-5" max="5" step="0.1" value="0" style="flex:1" aria-label="Offset lirik detik">
+          <button class="btn sm" id="btnLyricPlus" type="button">+0,1s</button>
+          <b id="lyricOffsetVal">0,0s</b>
+        </div>
+        <p class="fhint" id="lyricWarn" hidden style="color:#fbbf24"></p>
         <p class="fhint" style="margin:0 0 8px">Satu baris per baris. Waktu dibagi rata sepanjang potongan.</p>
         <label class="sr" for="manualLyrics">Lirik manual</label>
         <textarea id="manualLyrics" rows="5" placeholder="I know a place&#10;somewhere I go…"></textarea>
@@ -1456,7 +1464,7 @@ function iconNode(d, cls) {
    Endpoint lama (/api/search, /api/projects/*, /api/jobs/*, /api/render)
    disimulasikan di browser. Audio dari API Jaky (/api/play), lirik LRCLIB
    (/api/lyrics), waveform/slice/preview/render semua di perangkat user. */
-const SHIM = { song: null, project: null, jobs: {}, jobSeq: 0, audioBuf: null, audioUrl: '', sliceUrl: '', lines: [], manualText: '', choreo: null };
+const SHIM = { song: null, project: null, jobs: {}, jobSeq: 0, audioBuf: null, audioUrl: '', sliceUrl: '', lines: [], manualText: '', choreo: null, lyricOffset: 0, rawLines: null, sliceStart: 0, lrcDuration: 0 };
 function shimJob(fn) {
   const id = 'job' + (++SHIM.jobSeq);
   const job = { id, status: 'running', progress: 10, logs: ['Memproses di perangkat ini…'] };
@@ -1513,13 +1521,30 @@ function shimParseLrc(text, offset) {
 async function shimMakeChoreo() {
   try {
     const p = SHIM.project, dur = Number(p.duration) || 36;
-    const linesIn = SHIM.lines.filter(l => l.t > -2 && l.t < dur).map((l, i, arr) => ({
+    const off = Number(SHIM.lyricOffset) || 0;
+    const shifted = SHIM.lines.map(l => ({ t: l.t + off, text: l.text }));
+    const linesIn = shifted.filter(l => l.t > -2 && l.t < dur).map((l, i, arr) => ({
       text: l.text, t0: Math.max(0, l.t),
       t1: Math.min(dur, arr[i + 1] ? Math.max(l.t + 0.8, arr[i + 1].t) : Math.min(dur, l.t + 3)),
     }));
+    // Envelope RMS potongan audio: generator memakainya sebagai gerbang vokal
+    // supaya ketikan kata mengikuti nyanyian, bukan disebar rata sampai baris
+    // berikutnya (penyebab utama lirik terasa cepat/lambat bergantian).
+    let env = {};
+    if (SHIM.audioBuf) {
+      const sr = SHIM.audioBuf.sampleRate, ch = SHIM.audioBuf.getChannelData(0);
+      const s0 = Math.floor((Number(p.start) || 0) * sr), fps = 120;
+      const hop = Math.max(1, Math.floor(sr / fps)), n = Math.ceil(dur * fps), rms = new Array(n);
+      for (let i = 0; i < n; i++) {
+        let sum = 0, cnt = 0; const base = s0 + i * hop;
+        for (let j = 0; j < hop; j += 8) { const v = ch[base + j] || 0; sum += v * v; cnt++; }
+        rms[i] = Math.sqrt(sum / Math.max(1, cnt));
+      }
+      env = { fps, rms_120hz: rms };
+    }
     const { generateChoreography } = await import('/vendor/generate.js');
     const src = generateChoreography(linesIn.length ? linesIn : [{ text: p.title || 'lyric', t0: 0.5, t1: 3 }],
-      { id: p.id || 'local', title: p.title, artist: p.artist, duration: dur, style: (typeof styleState !== 'undefined' ? styleState : p.style) || {} });
+      { id: p.id || 'local', title: p.title, artist: p.artist, duration: dur, style: (typeof styleState !== 'undefined' ? styleState : p.style) || {} }, env);
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
     SHIM.choreo = await import(url);
     URL.revokeObjectURL(url);
@@ -1542,10 +1567,11 @@ async function shimSlice(start, dur) {
   }
   try {
     const q = ((p.title || '').replace(/\.ts$/, '') + ' ' + (p.artist || '')).trim();
-    const r = await fetch('/api/lyrics?query=' + encodeURIComponent(q));
+    const recDur = Math.round((SHIM.song && SHIM.song.durationSeconds) || (SHIM.audioBuf && SHIM.audioBuf.duration) || 0);
+    const r = await fetch('/api/lyrics?query=' + encodeURIComponent(q) + (recDur ? '&duration=' + recDur : ''));
     const j = await r.json();
     if (j && j.status && j.result && j.result.syncedLyrics) {
-      SHIM.lines = shimParseLrc(j.result.syncedLyrics, start);
+      SHIM.lines = shimParseLrc(j.result.syncedLyrics, start); SHIM.lrcDuration = Number(j.result.duration) || 0; shimLyricWarn(recDur);
       p.lyricsSource = SHIM.lines.length ? 'lrclib-synced' : 'none';
     } else if (j && j.status && j.result && j.result.plainLyrics) {
       const ls = j.result.plainLyrics.split('\n').map(s => s.trim()).filter(Boolean);
@@ -1555,6 +1581,32 @@ async function shimSlice(start, dur) {
   } catch (e) { SHIM.lines = []; p.lyricsSource = 'none'; }
   await shimMakeChoreo();
 }
+
+function shimLyricWarn(recDur) {
+  const el = document.getElementById('lyricWarn'); if (!el) return;
+  const d = Math.abs((Number(recDur) || 0) - (Number(SHIM.lrcDuration) || 0));
+  if (SHIM.lrcDuration && recDur && d > 8) {
+    el.hidden = false;
+    el.textContent = 'Durasi rekaman beda ' + Math.round(d) + ' detik dari lirik LRCLIB — mungkin beda versi/intro. Geser timing lirik di atas kalau tidak barengan.';
+  } else el.hidden = true;
+}
+async function shimApplyLyricOffset(v) {
+  SHIM.lyricOffset = Math.max(-5, Math.min(5, Math.round(v * 10) / 10));
+  const inp = document.getElementById('lyricOffset'), val = document.getElementById('lyricOffsetVal');
+  if (inp) inp.value = SHIM.lyricOffset;
+  if (val) val.textContent = SHIM.lyricOffset.toFixed(1).replace('.', ',') + 's';
+  if (SHIM.project && SHIM.lines.length) {
+    await shimMakeChoreo();
+    if (typeof reloadPreview === 'function') reloadPreview();
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('lyricOffset');
+  if (inp) inp.addEventListener('input', () => shimApplyLyricOffset(Number(inp.value) || 0));
+  const minus = document.getElementById('btnLyricMinus'), plus = document.getElementById('btnLyricPlus');
+  if (minus) minus.onclick = () => shimApplyLyricOffset((SHIM.lyricOffset || 0) - 0.1);
+  if (plus) plus.onclick = () => shimApplyLyricOffset((SHIM.lyricOffset || 0) + 0.1);
+});
 async function shimApi(p, opt) {
   opt = opt || {};
   const body = () => { try { return JSON.parse(opt.body || '{}'); } catch (e) { return {}; } };
