@@ -1068,7 +1068,7 @@ body.dark .specNote { border-top-color: rgba(255, 255, 255, .18); }
   </div>
   <nav class="steps" aria-label="Tahapan">
     <ol id="progress">
-      <li data-step="1" role="button" tabindex="0" aria-current="step"><span class="num">01</span><span class="name">Lagu</span><span class="stepSub">Cari & pilih rekaman</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
+      <li data-step="1" role="button" tabindex="0" aria-current="step"><span class="num">01</span><span class="name">Lagu</span><span class="stepSub">Cari lagu</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
       <li data-step="2" role="button" tabindex="0"><span class="num">02</span><span class="name">Audio</span><span class="stepSub">Unduh / unggah audio</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
       <li data-step="3" role="button" tabindex="0"><span class="num">03</span><span class="name">Potongan</span><span class="stepSub">Waveform & gaya</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
       <li data-step="4" role="button" tabindex="0"><span class="num">04</span><span class="name">Video</span><span class="stepSub">Preview & MP4</span><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 11.6 2.8 8l1.1-1.1 2.5 2.5 5.7-5.7 1.1 1.2z"/></svg></li>
@@ -1633,18 +1633,10 @@ async function shimApi(p, opt) {
     if (act === 'download') return shimJob(async () => {
       if (!SHIM.audioBuf) {
         if (!(SHIM.song && SHIM.song.mp3 && SHIM.song.mp3.downloadUrl && (!proj.videoId || SHIM.song.id === proj.videoId))) {
-          const exact = (proj.title || '').replace(/\.ts$/, '');
+          const exact = proj.query || ((proj.title || '').replace(/\.ts$/, '') + ' ' + (proj.artist || ''));
           const r = await fetch('/api/play?query=' + encodeURIComponent(exact));
           const j = await r.json().catch(() => null);
           if (!j || !j.status || !j.result) throw new Error((j && j.msg) || 'SEMUA_SUMBER_GAGAL');
-          if (proj.videoId && j.result.id && j.result.id !== proj.videoId) {
-            const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !['official','music','video','audio','lyrics','lyric','the','feat'].includes(w));
-            const want = new Set(norm((proj.title || '') + ' ' + (proj.artist || '')));
-            const got = norm((j.result.title || '') + ' ' + (j.result.author || ''));
-            const hit = got.filter((w) => want.has(w)).length;
-            if (!want.size || hit / Math.max(1, Math.min(want.size, got.length)) < 0.5) throw new Error('Rekaman yang terunduh beda dari yang dipilih, coba pilih hasil lain');
-            proj.videoId = j.result.id;
-          }
           SHIM.song = j.result;
         }
         const url = (SHIM.song && SHIM.song.mp3 && SHIM.song.mp3.downloadUrl) || SHIM.audioUrl;
@@ -1834,7 +1826,9 @@ $('#searchForm').onsubmit = async (e) => {
   $('#results').hidden = true;
   try {
     const d = await api('/api/search?q=' + encodeURIComponent(q));
-    renderResults(d.results || [], d.via);
+    const top = (d.results || [])[0];
+    if (!top) throw new Error('Tidak ada hasil, coba kata kunci lain');
+    await pickResult(top);
   } catch (err) {
     $('#results').hidden = false;
     clear($('#results'));
