@@ -1637,7 +1637,14 @@ async function shimApi(p, opt) {
           const r = await fetch('/api/play?query=' + encodeURIComponent(exact));
           const j = await r.json().catch(() => null);
           if (!j || !j.status || !j.result) throw new Error((j && j.msg) || 'SEMUA_SUMBER_GAGAL');
-          if (proj.videoId && j.result.id && j.result.id !== proj.videoId) throw new Error('Rekaman yang terunduh beda dari yang dipilih, coba pilih hasil lain');
+          if (proj.videoId && j.result.id && j.result.id !== proj.videoId) {
+            const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !['official','music','video','audio','lyrics','lyric','the','feat'].includes(w));
+            const want = new Set(norm((proj.title || '') + ' ' + (proj.artist || '')));
+            const got = norm((j.result.title || '') + ' ' + (j.result.author || ''));
+            const hit = got.filter((w) => want.has(w)).length;
+            if (!want.size || hit / Math.max(1, Math.min(want.size, got.length)) < 0.5) throw new Error('Rekaman yang terunduh beda dari yang dipilih, coba pilih hasil lain');
+            proj.videoId = j.result.id;
+          }
           SHIM.song = j.result;
         }
         const url = (SHIM.song && SHIM.song.mp3 && SHIM.song.mp3.downloadUrl) || SHIM.audioUrl;
